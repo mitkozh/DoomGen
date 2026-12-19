@@ -14,7 +14,7 @@ import warnings
 from typing import Any
 
 import numpy as np
-from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon
+from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
 from shapely.ops import linemerge, unary_union
 
 from doomgen.abstraction.layout import (
@@ -29,13 +29,13 @@ from doomgen.doom.translator import MapTranslator
 from doomgen.doom.wad import DoomMapData, WADWriter, run_zdbsp
 from doomgen.geometry.arrangement import AreaMode, PolygonLayout
 from doomgen.geometry.routing import CorridorRoute, route_corridor, slice_route
-from doomgen.geometry.shapes import Shape, polygonal
+from doomgen.geometry.shapes import Shape, as_polygon, polygonal
 from doomgen.placement.clearance import max_clearance_spots
 from doomgen.placement.free_space import free_space
 from doomgen.placement.nav_graph import NavGraph, build_nav_graph, pick_start_goal_pairs
 from doomgen.placement.obstacles import ObstacleSpec, scatter_obstacles
 from doomgen.placement.spots import SpotPool, relaxed_spots, stable_rng
-from doomgen.utils.constants import PLAYER_RADIUS
+from doomgen.utils.constants import MAX_STEP_HEIGHT, PLAYER_RADIUS
 from doomgen.utils.paths import CompilerUnavailable, resolve_compiler
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,10 @@ class ProceduralMapBuilder:
     """Build Doom maps from exact area polygons plus Voronoi-based placement."""
 
     def __init__(
-        self, bounds: tuple[float, float, float, float] | None = None, seed: int = 42
+        self,
+        bounds: tuple[float, float, float, float] | None = None,
+        *,
+        seed: int = 42,
     ):
         self.graph = LayoutGraph()
         self.seed = seed
@@ -106,6 +109,9 @@ class ProceduralMapBuilder:
         doors, pillars). Touching areas stay separated by solid walls until
         they are connected with `connect_adjacent`.
         """
+        if mode not in ("claim_void", "overwrite"):
+            raise ValueError(f"Unknown area mode: {mode!r}")
+        poly = as_polygon(shape)
         config = AreaConfig(
             floor_height=floor_height,
             ceiling_height=ceiling_height,
@@ -124,7 +130,7 @@ class ProceduralMapBuilder:
             properties=kwargs,
         )
         area_id = self._register(name, config)
-        stored = self.layout.add(area_id, shape, mode)
+        stored = self.layout.add(area_id, poly, mode)
         if stored.is_empty:
             warnings.warn(
                 f"Area {name} has an empty shape (outside bounds?).", stacklevel=2
@@ -156,9 +162,9 @@ class ProceduralMapBuilder:
 
     @staticmethod
     def _check_width(width: float) -> None:
-        if width < 2 * PLAYER_RADIUS:
+        if width <= 2 * PLAYER_RADIUS:
             raise ValueError(
-                f"Corridor width {width} is narrower than a player ({2 * PLAYER_RADIUS} units); "
+                f"Corridor width {width} must exceed the player diameter ({2 * PLAYER_RADIUS} units); "
                 "width is measured in map units, not Voronoi cells."
             )
 
@@ -252,25 +258,184 @@ class ProceduralMapBuilder:
         area_b = self._area(id_b)
         h_start = area_a.config.floor_height
         h_end = area_b.config.floor_height
+        region_a = self.layout.region(id_a)
+        region_b = self.layout.region(id_b)
 
-        pieces = [
-            p
-            for p in slice_route(
-                route, self.layout.region(id_a), num_steps, self.layout.region(id_b)
+        free_a = free_space(region_a, PLAYER_RADIUS)
+        free_b = free_space(region_b, PLAYER_RADIUS)
+        if free_a.is_empty or free_b.is_empty:
+            warnings.warn(
+                f"Could not slice navigable stairs between {room_a_name} and {room_b_name}.",
+                stacklevel=2,
             )
-            if not p.is_empty
+            return []
+
+        requested = max(1, int(num_steps))
+        free_route = route.polygon.difference(unary_union([region_a, region_b]))
+        if free_route.is_empty:
+            free_route = route.polygon
+        route_parts = (
+            [free_route]
+            if isinstance(free_route, Polygon)
+            else [g for g in getattr(free_route, "geoms", ()) if isinstance(g, Polygon)]
+        )
+        ts = [
+            route.centerline.project(Point(p))
+            for part in route_parts
+            for p in part.exterior.coords
         ]
-        if not pieces:
+        free_span = (max(ts) - min(ts)) if ts else route.centerline.length
+        max_feasible = min(requested, max(1, int(math.floor(free_span))))
+
+        route_zone = route.polygon.buffer(1.0)
+        resolved_regions = self.layout.regions()
+        base_regions = [
+            (aid, reg)
+            for aid, reg in resolved_regions.items()
+            if aid in (id_a, id_b) or reg.intersects(route_zone)
+        ]
+
+        def _try_steps(candidate_n: int) -> list[Polygon | MultiPolygon] | None:
+            pieces = [
+                p
+                for p in slice_route(route, region_a, candidate_n, region_b)
+                if not p.is_empty
+            ]
+            if len(pieces) != candidate_n:
+                return None
+            trial = PolygonLayout(self.bounds)
+            for aid, reg in base_regions:
+                trial.add(aid, reg, "claim_void")
+            trial_ids = [f"__stair_trial_{k}" for k in range(candidate_n)]
+            for tid, piece in zip(trial_ids, pieces):
+                trial.add(tid, piece, "claim_void")
+            trial_regions = trial.regions()
+            if not all(
+                tid in trial_regions and not trial_regions[tid].is_empty
+                for tid in trial_ids
+            ):
+                return None
+            touching = trial.touching_pairs()
+            chain = [id_a, *trial_ids, id_b]
+            if not all(
+                tuple(sorted((u, v))) in touching
+                and trial.shared_boundary(u, v).length > 2 * PLAYER_RADIUS
+                for u, v in zip(chain, chain[1:])
+            ):
+                return None
+            chain_set = set(chain)
+            chain_pairs = {frozenset((u, v)) for u, v in zip(chain, chain[1:])}
+            inner_solids = [
+                trial.shared_boundary(u, v).buffer(0.5, cap_style="flat")
+                for u, v in touching
+                if u in chain_set
+                and v in chain_set
+                and frozenset((u, v)) not in chain_pairs
+            ]
+            chain_union = polygonal(unary_union([trial_regions[cid] for cid in chain]))
+            chain_free = free_space(chain_union, PLAYER_RADIUS, inner_solids)
+            free_parts = (
+                [chain_free]
+                if isinstance(chain_free, Polygon)
+                else list(chain_free.geoms)
+            )
+            if not any(
+                part.intersects(free_a) and part.intersects(free_b)
+                for part in free_parts
+            ):
+                return None
+            return pieces
+
+        chosen_pieces: list[Polygon | MultiPolygon] = []
+        slice_budget = max(256, 4 * max_feasible)
+        slices_used = 0
+        tried: set[int] = set()
+        height_diff = abs(h_end - h_start)
+        min_climbable = (
+            max(1, math.ceil(height_diff / MAX_STEP_HEIGHT) - 1)
+            if height_diff > MAX_STEP_HEIGHT
+            else 1
+        )
+
+        def _probe(candidate_n: int) -> list[Polygon | MultiPolygon] | None:
+            nonlocal slices_used
+            if candidate_n in tried or candidate_n < 1 or candidate_n > max_feasible:
+                return None
+            if slices_used > 0 and slices_used + candidate_n > slice_budget:
+                return None
+            tried.add(candidate_n)
+            slices_used += candidate_n
+            return _try_steps(candidate_n)
+
+        if max_feasible * (max_feasible + 1) // 2 <= slice_budget:
+            for candidate_n in range(max_feasible, 0, -1):
+                cand = _probe(candidate_n)
+                if cand is not None:
+                    chosen_pieces = cand
+                    break
+        else:
+            direct = _probe(max_feasible)
+            if direct is not None:
+                chosen_pieces = direct
+            elif max_feasible > 1:
+                one_step = _probe(1)
+                if one_step is not None:
+                    chosen_pieces = one_step
+                    lo, hi = 2, max_feasible - 1
+                    while lo <= hi:
+                        mid = (lo + hi) // 2
+                        cand = _probe(mid)
+                        if cand is not None:
+                            if len(cand) > len(chosen_pieces):
+                                chosen_pieces = cand
+                            lo = mid + 1
+                        else:
+                            hi = mid - 1
+                    best_n = len(chosen_pieces)
+                    for candidate_n in range(
+                        min(max_feasible - 1, best_n + 4), best_n, -1
+                    ):
+                        cand = _probe(candidate_n)
+                        if cand is not None:
+                            chosen_pieces = cand
+                            break
+                    if len(chosen_pieces) < min_climbable:
+                        for candidate_n in range(
+                            max(len(chosen_pieces) + 1, min_climbable), max_feasible
+                        ):
+                            if slices_used + candidate_n > slice_budget:
+                                break
+                            cand = _probe(candidate_n)
+                            if cand is not None:
+                                chosen_pieces = cand
+                                break
+
+        if not chosen_pieces:
             warnings.warn(
                 f"Could not slice stairs between {room_a_name} and {room_b_name}.",
                 stacklevel=2,
             )
             return []
-        num_steps = len(pieces)
+
+        actual_steps = len(chosen_pieces)
+        if actual_steps < requested:
+            warnings.warn(
+                f"Reducing steps between {room_a_name} and {room_b_name} "
+                f"from {requested} to {actual_steps} so every step keeps a portal.",
+                stacklevel=2,
+            )
+
+        step_rise = abs(h_end - h_start) / (actual_steps + 1)
+        if step_rise > MAX_STEP_HEIGHT:
+            warnings.warn(
+                f"Stairs between {room_a_name} and {room_b_name} have a per-step rise "
+                f"of {step_rise:.1f} units (exceeds MAX_STEP_HEIGHT={MAX_STEP_HEIGHT}).",
+                stacklevel=2,
+            )
 
         step_ids = []
-        for k, piece in enumerate(pieces):
-            t = (k + 1) / (num_steps + 1)
+        for k, piece in enumerate(chosen_pieces):
+            t = (k + 1) / (actual_steps + 1)
             h = int(round(h_start + (h_end - h_start) * t))
             config = AreaConfig(
                 floor_height=h,
@@ -458,7 +623,7 @@ class ProceduralMapBuilder:
 
     # ---------------------------------------------------------------- things
 
-    def add_thing(self, thing_type: str, x: float, y: float, **kwargs):
+    def add_thing(self, thing_type: str | int, x: float, y: float, **kwargs):
         """Adds a thing to the map."""
         self.things_to_add.append({"type": thing_type, "x": x, "y": y, **kwargs})
 
@@ -538,8 +703,10 @@ class ProceduralMapBuilder:
 
         With `create_areas`, every obstacle becomes an `overwrite` inner sector
         connected to the host area (a two-sided portal), so it can start flush
-        and be raised by ACS later. Any `area_kwargs` value given as a list or
-        tuple (e.g. `tag=[11, 12, 13]`) is applied per obstacle.
+        and be raised by ACS later. Any `area_kwargs` value given as a non-empty
+        list or tuple (e.g. `tag=[11, 12, 13]`) cycles per obstacle, except
+        `linedef_args`, where a flat sequence of ints applies to every obstacle
+        and a sequence of sequences cycles per obstacle.
         """
         host_id = self._resolve_id(area_name_or_id)
         region = self.layout.region(host_id)
@@ -557,12 +724,25 @@ class ProceduralMapBuilder:
         if not create_areas:
             return specs
 
+        for k, v in area_kwargs.items():
+            if isinstance(v, (list, tuple)) and len(v) == 0 and k != "linedef_args":
+                raise ValueError(
+                    f"Empty sequence passed for obstacle area argument {k!r}"
+                )
+
         obstacle_ids = []
         for i, spec in enumerate(specs):
-            kwargs = {
-                k: (v[i % len(v)] if isinstance(v, (list, tuple)) else v)
-                for k, v in area_kwargs.items()
-            }
+            kwargs: dict[str, Any] = {}
+            for k, v in area_kwargs.items():
+                if k == "linedef_args" and isinstance(v, (list, tuple)):
+                    if v and all(isinstance(x, (list, tuple)) for x in v):
+                        kwargs[k] = list(v[i % len(v)])
+                    else:
+                        kwargs[k] = list(v)
+                elif isinstance(v, (list, tuple)):
+                    kwargs[k] = v[i % len(v)]
+                else:
+                    kwargs[k] = v
             spec.area_id = self.add_area(
                 f"{name_prefix}_{i}", spec.polygon, mode="overwrite", **kwargs
             )
@@ -616,15 +796,17 @@ class ProceduralMapBuilder:
         key = key if key is not None else "|".join(map(str, names))
         region = self._navigable_region(names)
         inner, walls = self._blocking_walls(names)
+        obs_list = list(obstacles)
         if inner is not None:
-            obstacles = [*obstacles, inner.buffer(0.5, cap_style="flat")]
-        free = free_space(region, clearance, obstacles)
+            obs_list.append(inner.buffer(0.5, cap_style="flat"))
+        free = free_space(region, clearance, obs_list)
         spots = relaxed_spots(
             region,
             spacing=spacing,
             clearance=clearance,
-            obstacles=obstacles,
+            obstacles=obs_list,
             rng=stable_rng(self.seed, "nav", key, spacing, clearance),
+            fallback_to_center=False,
         )
         return build_nav_graph(free, spots, barriers=walls)
 
@@ -673,11 +855,12 @@ class ProceduralMapBuilder:
         for thing in self.things_to_add:
             raw_type = thing["type"]
 
-            if isinstance(raw_type, int):
+            if isinstance(raw_type, int) and not isinstance(raw_type, bool):
                 t_type = int(raw_type)
             elif isinstance(raw_type, str):
-                if hasattr(ThingType, raw_type):
-                    t_type = getattr(ThingType, raw_type).value
+                member = ThingType.__members__.get(raw_type)
+                if member is not None:
+                    t_type = member.value
                 elif raw_type.isdigit():
                     t_type = int(raw_type)
                 else:

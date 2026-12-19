@@ -289,10 +289,11 @@ def slice_route(
         t0, t1 = line.length - t1, line.length - t0
     num_steps = max(1, int(num_steps))
     step_len = (t1 - t0) / num_steps
+    overlap = min(1.0, step_len * 0.25)
     pieces = []
     for k in range(num_steps):
         a = t0 + k * step_len if k > 0 else 0.0
-        b = t0 + (k + 1) * step_len + (1.0 if k < num_steps - 1 else 0.0)
+        b = t0 + (k + 1) * step_len + (overlap if k < num_steps - 1 else 0.0)
         if k == num_steps - 1:
             b = line.length
         seg = substring(line, max(0.0, a), min(line.length, b))
