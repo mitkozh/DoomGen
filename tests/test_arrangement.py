@@ -34,7 +34,7 @@ def _assert_valid(md: DoomMapData):
         v1 = md.vertices[ld["start_vertex"]]
         v2 = md.vertices[ld["end_vertex"]]
         assert (v1["x"], v1["y"]) != (v2["x"], v2["y"]), "zero-length linedef"
-    used = Counter()
+    used: Counter[int] = Counter()
     for ld in md.linedefs:
         used[ld["start_vertex"]] += 1
         used[ld["end_vertex"]] += 1
