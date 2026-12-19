@@ -8,6 +8,7 @@ of radius `clearance` stays connected.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
@@ -99,22 +100,34 @@ def scatter_obstacles(
     """Place up to `count` obstacles in `region` (see module docstring).
 
     `keep_clear` lists points (e.g. spawns) that must stay reachable and
-    uncovered. Returns fewer obstacles (with a warning) when they do not fit.
+    uncovered. Every `keep_clear` point must already lie inside
+    `free_space(region, clearance)` (at least `clearance` from the region's
+    walls); otherwise `ValueError` is raised immediately. Emits a `UserWarning`
+    and returns fewer obstacles when they do not fit.
     """
     if region is None or region.is_empty or count <= 0:
         return []
     if not kinds:
         raise ValueError("kinds must contain at least one obstacle kind")
     if spacing < 2 * clearance:
-        print(
-            f"Warning: obstacle spacing {spacing} is below the player diameter {2 * clearance}."
+        warnings.warn(
+            f"Obstacle spacing {spacing} is below the player diameter {2 * clearance}.",
+            stacklevel=2,
         )
+
+    base_free = free_space(region, clearance)
+    for kx, ky in keep_clear:
+        if base_free.is_empty or not base_free.covers(Point(kx, ky)):
+            raise ValueError(
+                f"keep_clear point ({kx}, {ky}) is outside free space "
+                f"(must be at least clearance={clearance} from region walls)"
+            )
 
     seed_region = polygonal(region.buffer(-spacing / 2, join_style="mitre"))
     if seed_region.is_empty:
-        print("Warning: region too small for any obstacle.")
+        warnings.warn("Region too small for any obstacle.", stacklevel=2)
         return []
-    base_parts = _n_parts(free_space(region, clearance))
+    base_parts = _n_parts(base_free)
 
     for _attempt in range(max_attempts):
         seeds = lloyd_relax(seed_region, count, rng)
@@ -155,8 +168,9 @@ def scatter_obstacles(
             if not is_navigable(nav, required=keep_clear):
                 continue
         if len(specs) < count:
-            print(
-                f"Warning: only {len(specs)} of {count} obstacles fit with spacing {spacing}."
+            warnings.warn(
+                f"Only {len(specs)} of {count} obstacles fit with spacing {spacing}.",
+                stacklevel=2,
             )
         return specs
 
