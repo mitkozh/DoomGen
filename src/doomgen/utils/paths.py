@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import atexit
 import os
 import platform
 import shutil
 import subprocess
 import sys
 import sysconfig
+from contextlib import ExitStack
 from functools import lru_cache
 from importlib.resources import as_file, files
 from pathlib import Path
@@ -75,10 +77,14 @@ def get_platform() -> str:
     return f"{_os_name()}-{_arch_name()}"
 
 
+_RESOURCE_STACK = ExitStack()
+atexit.register(_RESOURCE_STACK.close)
+
+
+@lru_cache(maxsize=1)
 def _bin_dir() -> Path:
     ref = files("doomgen") / "bin"
-    with as_file(ref) as path:
-        return Path(path)
+    return Path(_RESOURCE_STACK.enter_context(as_file(ref)))
 
 
 def _bundled_path(tool: str) -> Path | None:
