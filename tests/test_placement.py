@@ -335,12 +335,18 @@ class TestObstacles:
         )
         assert is_navigable(nav)
 
-    def test_too_many_obstacles_warns(self, capsys):
-
+    def test_too_many_obstacles_warns(self):
         region = as_polygon(rect(0, 0, 512, 512))
-        specs = scatter_obstacles(region, 60, _rng(), footprint=(64, 64), spacing=64)
+        with pytest.warns(UserWarning, match="obstacles fit"):
+            specs = scatter_obstacles(
+                region, 60, _rng(), footprint=(64, 64), spacing=64
+            )
         assert len(specs) < 60
-        assert "obstacles fit" in capsys.readouterr().out
+
+    def test_keep_clear_outside_free_space_fails_fast(self):
+        region = as_polygon(rect(500, 500, 1000, 1000))
+        with pytest.raises(ValueError, match="keep_clear point .* outside free space"):
+            scatter_obstacles(region, 1, _rng(), clearance=16, keep_clear=[(15.5, 500)])
 
     def test_keep_clear_points(self):
 
