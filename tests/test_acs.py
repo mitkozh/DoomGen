@@ -64,7 +64,7 @@ class TestRendering:
         builder.add_map_var("counter", initial=0)
         builder.define_door_logic(tag=1)
         builder.define_teleport_logic(source_tag=1, dest_tag=2)
-        builder.define_spawn_enemies(thing_type=3001, spawn_tag=7)
+        builder.define_spawn_enemies(thing_type="DoomImp", spawn_tag=7)
         builder.define_message('Say "hi"')
         builder.define_sector_light(tag=4)
         code = builder.to_code()
@@ -72,8 +72,8 @@ class TestRendering:
         assert '#include "zcommon.acs"' in code
         assert "#define MAX 3" in code
         assert "Door_Open(1" in code
-        assert "Teleport(2" in code
-        assert 'SpawnSpot("3001", 7)' in code
+        assert "SetLineSpecial(1, 70, 2" in code
+        assert 'SpawnSpot("DoomImp", 7)' in code
         assert 'Print(s:"Say \\"hi\\"");' in code
         assert "Light_Fade(4" in code
 
