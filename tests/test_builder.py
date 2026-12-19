@@ -14,75 +14,73 @@ from doomgen.utils.validation import validate_wad
 from .helpers import build_wad, make_builder, map_lumps, two_room_builder, zdbsp_runs
 
 
-def claimed(builder: ProceduralMapBuilder, area_id: str) -> list:
-    return [s for s in builder.seeds if s.area_id == area_id]
+def region(builder: ProceduralMapBuilder, area_id: str):
+    return builder.get_area_region(area_id)
 
 
 class TestAreas:
-    def test_add_area_claims_cells_inside_shape(self):
+    def test_add_area_keeps_exact_shape(self):
         builder = make_builder()
         area_id = builder.add_area("hall", (0, 0, 256, 256))
 
         assert area_id == builder.name_to_id["hall"]
-        cells = claimed(builder, area_id)
-        assert cells, "area claimed no cells"
-        poly = box(-128, -128, 128, 128)
-        assert all(poly.contains(Point(s.x, s.y)) for s in cells)
+        assert region(builder, area_id).equals(box(-128, -128, 128, 128))
 
     def test_add_area_outside_bounds_warns(self):
         builder = make_builder()
-        with pytest.warns(UserWarning, match="claimed 0 seeds"):
+        with pytest.warns(UserWarning, match="empty shape"):
             area_id = builder.add_area("void", (5000, 5000, 10, 10))
 
-        assert claimed(builder, area_id) == []
+        assert region(builder, area_id).is_empty
 
-    def test_claim_void_does_not_steal_cells(self):
+    def test_claim_void_does_not_steal_space(self):
         builder = make_builder()
         first = builder.add_area("a", (0, 0, 256, 256))
-        before = len(claimed(builder, first))
+        before = region(builder, first).area
 
-        with pytest.warns(UserWarning, match="claimed 0 seeds"):
-            builder.add_area("b", (0, 0, 256, 256))
+        second = builder.add_area("b", (0, 0, 256, 256))
 
-        assert len(claimed(builder, first)) == before
+        assert region(builder, second).is_empty
+        assert region(builder, first).area == before
 
-    def test_overwrite_reclaims_cells(self):
+    def test_overwrite_reclaims_space(self):
         builder = make_builder()
-        builder.add_area("a", (0, 0, 256, 256))
-        second = builder.add_area("b", (0, 0, 256, 256), mode="overwrite")
+        first = builder.add_area("a", (0, 0, 256, 256))
+        second = builder.add_area("b", (0, 0, 128, 128), mode="overwrite")
 
-        assert claimed(builder, second), "overwrite claimed no cells"
+        assert region(builder, second).area == pytest.approx(128 * 128)
+        assert region(builder, first).area == pytest.approx(256 * 256 - 128 * 128)
 
-    def test_set_void_releases_cells(self):
+    def test_set_void_releases_space(self):
         builder = make_builder()
         area_id = builder.add_area("hall", (0, 0, 256, 256))
         builder.set_void((0, 0, 256, 256))
 
-        assert claimed(builder, area_id) == []
+        assert region(builder, area_id).is_empty
         assert builder.get_random_point_in_area("hall") is None
 
 
 class TestConnections:
     def test_corridor_links_distant_rooms(self):
-        builder = make_builder(num_seeds=200)
+        builder = make_builder()
         id_a = builder.add_area("a", (-300, 0, 128, 128))
         id_b = builder.add_area("b", (300, 0, 128, 128))
 
         corridor_id = builder.add_corridor("a", "b")
 
         assert corridor_id
-        assert claimed(builder, corridor_id), "corridor claimed no cells"
+        assert not region(builder, corridor_id).is_empty
         links = {(c.area_a_id, c.area_b_id) for c in builder.graph.connections}
         assert (id_a, corridor_id) in links
         assert (corridor_id, id_b) in links
 
     def test_corridor_missing_room_warns(self):
         builder = make_builder()
-        with pytest.warns(UserWarning, match="no seeds"):
+        with pytest.warns(UserWarning, match="no region"):
             assert builder.add_corridor("nope", "also-nope") == ""
 
     def test_boundary_needs_shared_edge(self):
-        builder = make_builder(num_seeds=200)
+        builder = make_builder()
         builder.add_area("a", (-300, 0, 128, 128))
         builder.add_area("b", (300, 0, 128, 128))
 
@@ -96,12 +94,12 @@ class TestConnections:
         )
 
         assert door_id == builder.name_to_id["door"]
-        assert claimed(builder, door_id), "door claimed no cells"
+        assert not region(builder, door_id).is_empty
         types = [c.type for c in builder.graph.connections]
         assert ConnectionType.DOOR in types
 
     def test_connect_adjacent_warns_when_separate(self):
-        builder = make_builder(num_seeds=200)
+        builder = make_builder()
         builder.add_area("a", (-300, 0, 128, 128))
         builder.add_area("b", (300, 0, 128, 128))
 
@@ -109,7 +107,7 @@ class TestConnections:
             builder.connect_adjacent("a", "b")
 
     def test_connect_adjacent_silent(self):
-        builder = make_builder(num_seeds=200)
+        builder = make_builder()
         builder.add_area("a", (-300, 0, 128, 128))
         builder.add_area("b", (300, 0, 128, 128))
 
@@ -120,7 +118,7 @@ class TestConnections:
 
 class TestStairs:
     def test_stairs_interpolate_floor_heights(self):
-        builder = make_builder(num_seeds=200)
+        builder = make_builder()
         builder.add_area("low", (-300, 0, 128, 128), floor_height=0)
         builder.add_area("high", (300, 0, 128, 128), floor_height=128)
 
@@ -128,23 +126,13 @@ class TestStairs:
 
         assert len(step_ids) == 4
         heights = [builder.graph.get_area(s).config.floor_height for s in step_ids]
-        assert heights == [32, 64, 96, 128]
-        assert all(claimed(builder, s) for s in step_ids)
-
-    def test_stairs_more_steps_than_cells_warns(self):
-        builder = make_builder(num_seeds=200)
-        builder.add_area("low", (-300, 0, 128, 128), floor_height=0)
-        builder.add_area("high", (300, 0, 128, 128), floor_height=128)
-
-        with pytest.warns(UserWarning, match="Reducing steps"):
-            step_ids = builder.add_stairs("low", "high", num_steps=10_000)
-
-        assert 0 < len(step_ids) < 10_000
+        assert heights == [26, 51, 77, 102]
+        assert all(not region(builder, s).is_empty for s in step_ids)
 
     def test_stairs_missing_room_returns_empty(self):
         builder = make_builder()
         builder.add_area("low", (-300, 0, 128, 128))
-        with pytest.warns(UserWarning, match="with stairs"):
+        with pytest.warns(UserWarning, match="no region"):
             assert builder.add_stairs("low", "ghost") == []
 
 
@@ -164,19 +152,18 @@ class TestThings:
         builder.add_thing("PLAYER1_START", 0, 0)
         builder.add_thing(2001, 10, 10)
         builder.add_thing("2001", 20, 20)
-        build_wad(builder, tmp_path / "things.wad")
+        built = builder.build(str(tmp_path / "things.wad"))
 
-        assert [t["type"] for t in builder.map_data.things] == [1, 2001, 2001]
+        assert [t["type"] for t in built.things] == [1, 2001, 2001]
+        assert builder.map_data.things == []
 
-    def test_unknown_thing_warns_and_defaults(self, tmp_path):
+    def test_unknown_thing_raises(self, tmp_path):
         builder = make_builder()
         builder.add_area("hall", (0, 0, 256, 256))
         builder.add_thing("NOT_A_THING", 0, 0)
 
-        with pytest.warns(UserWarning, match="Unknown thing type"):
+        with pytest.raises(ValueError, match="Unknown thing type"):
             build_wad(builder, tmp_path / "thing.wad")
-
-        assert builder.map_data.things[0]["type"] == 2001
 
 
 class TestPlacement:
@@ -191,7 +178,7 @@ class TestPlacement:
         assert make_builder().get_random_point_in_area("ghost") is None
 
     def test_random_points_avoid_immediate_reuse(self):
-        builder = make_builder(num_seeds=300)
+        builder = make_builder()
         builder.add_area("hall", (0, 0, 512, 512))
 
         first = builder.get_random_point_in_area("hall")
@@ -227,15 +214,18 @@ class TestBuild:
 
     def test_sector_count_matches_areas(self, tmp_path):
         builder = two_room_builder()
-        build_wad(builder, tmp_path / "map.wad")
+        built = builder.build(str(tmp_path / "map.wad"))
 
-        assert len(builder.map_data.sectors) == len(builder.graph.areas) == 2
+        assert len(built.sectors) == len(builder.graph.areas) == 2
 
     def test_build_is_deterministic(self, tmp_path):
         def build(seed: int) -> bytes:
             builder = make_builder(seed=seed)
             builder.add_area("hall", (0, 0, 256, 256))
-            builder.add_thing("PLAYER1_START", 0, 0)
+            # Walls are exact, so only placement depends on the seed.
+            builder.add_thing(
+                "PLAYER1_START", *builder.get_random_point_in_area("hall")
+            )
             return build_wad(builder, tmp_path / f"map_{seed}.wad").read_bytes()
 
         assert build(7) == build(7)
@@ -245,7 +235,7 @@ class TestBuild:
         builder = make_builder()
         builder.add_area("hall", (0, 0, 256, 256))
 
-        with pytest.warns(UserWarning, match="ZDBSP at '/nonexistent/zdbsp' failed"):
+        with pytest.warns(UserWarning, match="ZDBSP not available"):
             builder.build(
                 str(tmp_path / "nonodes.wad"), zdbsp_path="/nonexistent/zdbsp"
             )

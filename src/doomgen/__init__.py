@@ -1,4 +1,4 @@
-"""Voronoi-first procedural Doom map generation."""
+"""Procedural Doom map generation: exact polygon walls plus Voronoi-based placement."""
 
 __version__ = "0.1.0"
 
@@ -13,8 +13,8 @@ from doomgen.builder import ProceduralMapBuilder
 from doomgen.doom.things import ThingType
 from doomgen.doom.translator import MapTranslator
 from doomgen.doom.wad import DoomMapData, WADWriter, run_zdbsp
-from doomgen.geometry.mesh import VoronoiMesh
-from doomgen.geometry.seeds import generate_relaxed_seeds
+from doomgen.geometry.arrangement import PolygonLayout
+from doomgen.geometry.shapes import as_polygon, circle, rect, regular_polygon, ring
 
 __all__ = [
     "LayoutGraph",
@@ -22,8 +22,12 @@ __all__ = [
     "AreaConfig",
     "Transform",
     "ConnectionType",
-    "generate_relaxed_seeds",
-    "VoronoiMesh",
+    "rect",
+    "circle",
+    "ring",
+    "regular_polygon",
+    "as_polygon",
+    "PolygonLayout",
     "WADWriter",
     "DoomMapData",
     "run_zdbsp",
