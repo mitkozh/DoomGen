@@ -6,7 +6,7 @@ scenario patterns. Every script accepts `--output <path.wad>` (defaulting to
 
 | File | Patterns demonstrated |
 |---|---|
-| `dandelion.py` | The README figures: round areas, an `overwrite` inner sector, radial `add_corridor` and `add_stairs`, seeded thing placement, optional `--render` and `--strip` PNGs |
+| `dandelion.py` | The README figures: round areas, an `overwrite` inner sector, radial filaments and stairs built from `add_area` + `connect_adjacent`, seeded thing placement, optional `--render` and `--strip` PNGs drawn as a colored mosaic with Doom sprites (needs `--iwad`) |
 | `geometry_and_placement.py` | Exact shapes (`rect`, `circle`), damaging floor, `connect_adjacent`, `add_corridor`, `add_stairs`, `ConnectionType.DOOR`, Voronoi `scatter_obstacles`, `nav_graph`, `pick_spawn_pairs`, `get_spots`, `clearance_spots`, optional `--plot` |
 | `key_maze.py` | Seedable grid maze (`random.Random`), reachability-checked key placement, locked door (`Door_LockedRaise`), compiled ACS with fixed-point `global int 0:reward` |
 
