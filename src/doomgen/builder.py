@@ -374,10 +374,13 @@ class ProceduralMapBuilder:
                     chosen_pieces = cand
                     break
         else:
-            direct = _probe(max_feasible)
-            if direct is not None:
-                chosen_pieces = direct
-            elif max_feasible > 1:
+            for offset in range(4):
+                cand = _probe(max_feasible - offset)
+                if cand is not None:
+                    chosen_pieces = cand
+                    break
+            if not chosen_pieces and max_feasible > 1:
+                slice_budget = max(256, 4 * max_feasible) + slices_used
                 one_step = _probe(1)
                 if one_step is not None:
                     chosen_pieces = one_step
