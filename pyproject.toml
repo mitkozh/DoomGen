@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "doomgen"
-version = "0.1.0"
+version = "0.2.0"
 description = "A Python library for seedable procedural generation of Doom WAD files."
 readme = "README.md"
 license = "MIT"
@@ -27,9 +27,10 @@ classifiers = [
 # Runtime dependencies.
 dependencies = [
     "omgifol>=0.5.0",
-    "shapely>=2.0.0",
+    "shapely>=2.1.0",
     "numpy>=1.24.0",
     "scipy>=1.10.0",
+    "networkx>=3.0",
 ]
 
 [project.optional-dependencies]

@@ -101,14 +101,15 @@ def validate_polygon(
 def validate_corridor_width(
     polygon: Polygon, min_width: float = MIN_CORRIDOR_WIDTH
 ) -> tuple[bool, float]:
-    """Estimate whether a corridor is at least `min_width` wide."""
-    eroded = polygon.buffer(-min_width / 2)
+    """Estimate whether a corridor is at least `min_width` wide (within 0.02 units)."""
+    tol = 0.01
+    eroded = polygon.buffer(-max(0.0, min_width / 2 - tol), join_style="mitre")
 
     if eroded.is_empty:
         low, high = 0.0, min_width
         while high - low > 1.0:
             mid = (low + high) / 2
-            test = polygon.buffer(-mid / 2)
+            test = polygon.buffer(-max(0.0, mid / 2 - tol), join_style="mitre")
             if test.is_empty:
                 high = mid
             else:

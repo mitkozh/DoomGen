@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import struct
 import subprocess
+import tempfile
+import warnings
 from pathlib import Path
 from typing import Optional
 
+from doomgen.utils.constants import MAP_MAX_COORD, MAP_MIN_COORD
 from doomgen.utils.paths import CompilerUnavailable, resolve_compiler
 
 try:
@@ -25,6 +29,43 @@ try:
 except ImportError:
     OMGIFOL_AVAILABLE = False
     WAD = None
+
+
+LINE_SET_IDENTIFICATION = 121
+
+_INT16_MIN = -32768
+_INT16_MAX = 32767
+_UINT16_MAX = 0xFFFF
+_UINT8_MAX = 0xFF
+
+
+def _check_sidedef_ref(value: int, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(
+            f"{label}: expected int, got {type(value).__name__} ({value!r})"
+        )
+    if value == -1:
+        return -1
+    if not 0 <= value <= _UINT16_MAX:
+        raise ValueError(
+            f"{label}: value {value!r} is outside valid sidedef range (-1 or 0..{_UINT16_MAX})"
+        )
+    return value
+
+
+def _check_int_range(value: int, lo: int, hi: int, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(
+            f"{label}: expected int, got {type(value).__name__} ({value!r})"
+        )
+    if not lo <= value <= hi:
+        raise ValueError(f"{label}: value {value!r} is outside range {lo}..{hi}")
+    return value
+
+
+def _check_thing_angle(value: int, label: str) -> int:
+    angle = _check_int_range(value, _INT16_MIN, _UINT16_MAX, label)
+    return angle & _UINT16_MAX
 
 
 class WADWriter:
@@ -63,18 +104,30 @@ class WADWriter:
 
         self.wad.data[name] = Lump(data)
 
-    def save(self, filepath: str | Path) -> None:
-        """Write the WAD to disk."""
+    def save(
+        self, filepath: str | Path, maps: dict[str, "DoomMapData"] | None = None
+    ) -> None:
+        """Write the WAD to disk, with exactly `maps` (default: the registered maps)."""
         filepath = Path(filepath)
         filepath.parent.mkdir(parents=True, exist_ok=True)
 
-        for name, map_data in self.maps.items():
+        for name in list(self.wad.maps.keys()):
+            del self.wad.maps[name]
+        for name, map_data in (self.maps if maps is None else maps).items():
             self._build_map(name, map_data)
 
         self.wad.to_file(str(filepath))
 
     def _build_map(self, name: str, map_data: "DoomMapData") -> None:
         """Convert `DoomMapData` into omgifol structures."""
+        if map_data.scripts and not map_data.behavior:
+            raise ValueError(
+                "map_data.scripts is set without compiled map_data.behavior; call acs.compile() first"
+            )
+        if map_data.behavior is not None and len(map_data.behavior) == 0:
+            raise ValueError(
+                "map_data.behavior is empty; pass compiled ACS bytecode or None"
+            )
         editor = OMGMapEditor()
         use_hexen_format = map_data.behavior is not None
 
@@ -82,11 +135,13 @@ class WADWriter:
             editor.Linedef = ZLinedef
             editor.Thing = ZThing
 
-        for v in map_data.vertices:
-            editor.vertexes.append(Vertex(x=v["x"], y=v["y"]))
+        for i, v in enumerate(map_data.vertices):
+            vx = _check_int_range(v["x"], MAP_MIN_COORD, MAP_MAX_COORD, f"vertex {i} x")
+            vy = _check_int_range(v["y"], MAP_MIN_COORD, MAP_MAX_COORD, f"vertex {i} y")
+            editor.vertexes.append(Vertex(x=vx, y=vy))
 
-        for s in map_data.sectors:
-            sector_kwargs = {
+        for i, s in enumerate(map_data.sectors):
+            sector_kwargs: dict[str, object] = {
                 "z_floor": s.get("floor_height", 0),
                 "z_ceil": s.get("ceiling_height", 128),
                 "tx_floor": s.get("floor_texture", "FLOOR4_8"),
@@ -108,21 +163,46 @@ class WADWriter:
                 if k not in standard_keys:
                     sector_kwargs[k] = v
 
+            sector_kwargs["z_floor"] = _check_int_range(
+                sector_kwargs["z_floor"],  # type: ignore[arg-type]
+                _INT16_MIN,
+                _INT16_MAX,
+                f"sector {i} floor_height",
+            )
+            sector_kwargs["z_ceil"] = _check_int_range(
+                sector_kwargs["z_ceil"],  # type: ignore[arg-type]
+                _INT16_MIN,
+                _INT16_MAX,
+                f"sector {i} ceiling_height",
+            )
+            sector_kwargs["light"] = _check_int_range(
+                sector_kwargs["light"],  # type: ignore[arg-type]
+                0,
+                _UINT16_MAX,
+                f"sector {i} light_level",
+            )
+            sector_kwargs["type"] = _check_int_range(
+                sector_kwargs["type"],  # type: ignore[arg-type]
+                0,
+                _UINT16_MAX,
+                f"sector {i} special",
+            )
+            sector_kwargs["tag"] = _check_int_range(
+                sector_kwargs["tag"],  # type: ignore[arg-type]
+                0,
+                _UINT16_MAX,
+                f"sector {i} tag",
+            )
+
             editor.sectors.append(Sector(**sector_kwargs))
 
-        for sd in map_data.sidedefs:
-            side_kwargs = {
+        for i, sd in enumerate(map_data.sidedefs):
+            side_kwargs: dict[str, object] = {
                 "off_x": sd.get("x_offset", 0),
                 "off_y": sd.get("y_offset", 0),
-                "tx_up": sd.get("upper_texture", "-")
-                if sd.get("upper_texture") != "-"
-                else "-",
-                "tx_low": sd.get("lower_texture", "-")
-                if sd.get("lower_texture") != "-"
-                else "-",
-                "tx_mid": sd.get("middle_texture", "STARTAN2")
-                if sd.get("middle_texture") != "-"
-                else "-",
+                "tx_up": sd.get("upper_texture", "-"),
+                "tx_low": sd.get("lower_texture", "-"),
+                "tx_mid": sd.get("middle_texture", "STARTAN2"),
                 "sector": sd.get("sector", 0),
             }
             standard_keys = {
@@ -137,33 +217,90 @@ class WADWriter:
                 if k not in standard_keys:
                     side_kwargs[k] = v
 
+            side_kwargs["off_x"] = _check_int_range(
+                side_kwargs["off_x"],  # type: ignore[arg-type]
+                _INT16_MIN,
+                _INT16_MAX,
+                f"sidedef {i} x_offset",
+            )
+            side_kwargs["off_y"] = _check_int_range(
+                side_kwargs["off_y"],  # type: ignore[arg-type]
+                _INT16_MIN,
+                _INT16_MAX,
+                f"sidedef {i} y_offset",
+            )
+            side_kwargs["sector"] = _check_int_range(
+                side_kwargs["sector"],  # type: ignore[arg-type]
+                0,
+                _UINT16_MAX,
+                f"sidedef {i} sector",
+            )
+
             editor.sidedefs.append(Sidedef(**side_kwargs))
 
+        for i, ld in enumerate(map_data.linedefs):
+            if not 0 <= ld.get("tag", 0) <= _UINT16_MAX:
+                raise ValueError(
+                    f"linedef {i}: tag {ld['tag']} is outside the 16-bit range 0-65535"
+                )
+            _check_int_range(
+                ld["start_vertex"], 0, _UINT16_MAX, f"linedef {i} start_vertex"
+            )
+            _check_int_range(
+                ld["end_vertex"], 0, _UINT16_MAX, f"linedef {i} end_vertex"
+            )
+            _check_int_range(ld.get("flags", 1), 0, _UINT16_MAX, f"linedef {i} flags")
+            _check_sidedef_ref(
+                ld.get("front_sidedef", -1), f"linedef {i} front_sidedef"
+            )
+            _check_sidedef_ref(ld.get("back_sidedef", -1), f"linedef {i} back_sidedef")
+
         if use_hexen_format:
-            for ld in map_data.linedefs:
+            for i, ld in enumerate(map_data.linedefs):
+                action = ld.get("special", 0)
+                args = [ld.get(f"arg{k}", 0) for k in range(5)]
+                tag = ld.get("tag", 0)
+                if tag:
+                    if action or any(args):
+                        raise ValueError(
+                            f"linedef {i}: Hexen-format (ACS) maps have no linedef tag field; "
+                            f"pass tag {tag} through the special's args instead"
+                        )
+                    action = LINE_SET_IDENTIFICATION
+                    args = [tag & 0xFF, 0, 0, 0, (tag >> 8) & 0xFF]
+                action = _check_int_range(
+                    action, 0, _UINT8_MAX, f"linedef {i} Hexen special"
+                )
+                for k, arg_val in enumerate(args):
+                    _check_int_range(
+                        arg_val, 0, _UINT8_MAX, f"linedef {i} Hexen arg{k}"
+                    )
                 editor.linedefs.append(
                     ZLinedef(
                         vx_a=ld["start_vertex"],
                         vx_b=ld["end_vertex"],
                         flags=ld.get("flags", 1),
-                        action=ld.get("special", 0),
-                        arg0=ld.get("arg0", 0),
-                        arg1=ld.get("arg1", 0),
-                        arg2=ld.get("arg2", 0),
-                        arg3=ld.get("arg3", 0),
-                        arg4=ld.get("arg4", 0),
+                        action=action,
+                        arg0=args[0],
+                        arg1=args[1],
+                        arg2=args[2],
+                        arg3=args[3],
+                        arg4=args[4],
                         front=ld.get("front_sidedef", -1),
                         back=ld.get("back_sidedef", -1),
                     )
                 )
         else:
-            for ld in map_data.linedefs:
+            for i, ld in enumerate(map_data.linedefs):
+                action = _check_int_range(
+                    ld.get("special", 0), 0, _UINT16_MAX, f"linedef {i} special"
+                )
                 editor.linedefs.append(
                     Linedef(
                         vx_a=ld["start_vertex"],
                         vx_b=ld["end_vertex"],
                         flags=ld.get("flags", 1),
-                        action=ld.get("special", 0),
+                        action=action,
                         tag=ld.get("tag", 0),
                         front=ld.get("front_sidedef", -1),
                         back=ld.get("back_sidedef", -1),
@@ -172,37 +309,70 @@ class WADWriter:
 
         if use_hexen_format:
             HEXEN_DEFAULT_FLAGS = 7 | 256 | 512 | 1024
-            for t in map_data.things:
+            for i, t in enumerate(map_data.things):
                 thing = ZThing()
-                thing.x = t["x"]
-                thing.y = t["y"]
-                thing.type = t["type"]
-                thing.angle = t.get("angle", 0)
-                f = t.get("flags", HEXEN_DEFAULT_FLAGS)
-                # Doom-format thing flags omit the Hexen game-mode bits, so add
-                # them when callers pass a low-value Doom-style flag mask.
+                thing.x = _check_int_range(
+                    t["x"], MAP_MIN_COORD, MAP_MAX_COORD, f"thing {i} x"
+                )
+                thing.y = _check_int_range(
+                    t["y"], MAP_MIN_COORD, MAP_MAX_COORD, f"thing {i} y"
+                )
+                thing.type = _check_int_range(
+                    int(t["type"]), 0, _UINT16_MAX, f"thing {i} type"
+                )
+                thing.angle = _check_thing_angle(t.get("angle", 0), f"thing {i} angle")
+                f = _check_int_range(
+                    t.get("flags", HEXEN_DEFAULT_FLAGS),
+                    0,
+                    _UINT16_MAX,
+                    f"thing {i} flags",
+                )
                 if f < 256:
-                    f |= 256 | 512 | 1024
+                    f = _doom_to_hexen_thing_flags(f)
                 thing.flags = f
 
-                thing.tid = t.get("tid", 0)
-                thing.height = t.get("height", 0)
-                thing.action = t.get("action", 0)
-                thing.arg0 = t.get("arg0", 0)
-                thing.arg1 = t.get("arg1", 0)
-                thing.arg2 = t.get("arg2", 0)
-                thing.arg3 = t.get("arg3", 0)
-                thing.arg4 = t.get("arg4", 0)
+                thing.tid = _check_int_range(
+                    t.get("tid", 0), 0, _UINT16_MAX, f"thing {i} tid"
+                )
+                thing.height = _check_int_range(
+                    t.get("height", 0), _INT16_MIN, _INT16_MAX, f"thing {i} height"
+                )
+                thing.action = _check_int_range(
+                    t.get("action", 0), 0, _UINT8_MAX, f"thing {i} Hexen action"
+                )
+                thing.arg0 = _check_int_range(
+                    t.get("arg0", 0), 0, _UINT8_MAX, f"thing {i} Hexen arg0"
+                )
+                thing.arg1 = _check_int_range(
+                    t.get("arg1", 0), 0, _UINT8_MAX, f"thing {i} Hexen arg1"
+                )
+                thing.arg2 = _check_int_range(
+                    t.get("arg2", 0), 0, _UINT8_MAX, f"thing {i} Hexen arg2"
+                )
+                thing.arg3 = _check_int_range(
+                    t.get("arg3", 0), 0, _UINT8_MAX, f"thing {i} Hexen arg3"
+                )
+                thing.arg4 = _check_int_range(
+                    t.get("arg4", 0), 0, _UINT8_MAX, f"thing {i} Hexen arg4"
+                )
                 editor.things.append(thing)
         else:
-            for t in map_data.things:
+            for i, t in enumerate(map_data.things):
                 editor.things.append(
                     Thing(
-                        x=t["x"],
-                        y=t["y"],
-                        angle=t.get("angle", 0),
-                        type=t["type"],
-                        flags=t.get("flags", 7),
+                        x=_check_int_range(
+                            t["x"], MAP_MIN_COORD, MAP_MAX_COORD, f"thing {i} x"
+                        ),
+                        y=_check_int_range(
+                            t["y"], MAP_MIN_COORD, MAP_MAX_COORD, f"thing {i} y"
+                        ),
+                        angle=_check_thing_angle(t.get("angle", 0), f"thing {i} angle"),
+                        type=_check_int_range(
+                            int(t["type"]), 0, _UINT16_MAX, f"thing {i} type"
+                        ),
+                        flags=_check_int_range(
+                            t.get("flags", 7), 0, _UINT16_MAX, f"thing {i} flags"
+                        ),
                     )
                 )
 
@@ -223,36 +393,180 @@ class WADWriter:
         self.wad.maps[name] = map_lumps
 
 
-def run_zdbsp(wad_path: str | Path, zdbsp_path: str | None = None) -> bool:
-    """Run ZDBSP in place to build node-related lumps. Never raises.
+def _doom_to_hexen_thing_flags(doom_flags: int) -> int:
+    """Translate a Doom-format thing flag mask to the Hexen layout.
+
+    Bits 0-3 (skills, ambush) are shared. Doom 0x10 means multiplayer-only,
+    but in Hexen 0x10 means dormant, so it maps to clearing the single-player
+    bit instead. Boom's 0x20/0x40 (not in DM / not in coop) clear the
+    corresponding Hexen game-mode bits, and MBF's 0x80 (friendly) becomes
+    ZDoom's Hexen-format friendly bit 0x2000.
+    """
+    flags = (doom_flags & 0x0F) | 256 | 512 | 1024
+    if doom_flags & 0x80:
+        flags |= 0x2000
+    if doom_flags & 0x10:
+        flags &= ~256
+    if doom_flags & 0x20:
+        flags &= ~1024
+    if doom_flags & 0x40:
+        flags &= ~512
+    return flags
+
+
+def run_zdbsp(
+    wad_path: str | Path, zdbsp_path: str | None = None, timeout: float = 120
+) -> bool:
+    """Run ZDBSP in place to build node-related lumps for a WAD.
 
     By default the ZDBSP binary bundled with DoomGen is used. Pass an explicit
     ``zdbsp_path`` only when you deliberately want a different executable.
+
+    Returns True on success and False if ZDBSP is missing, cannot run, fails
+    or times out; failures are reported with ``warnings.warn``. The input WAD
+    is only replaced by output that still holds every input map with nodes,
+    and ZDBSP writes into a private temporary directory, so no other files are
+    touched.
     """
     wad_path = Path(wad_path)
     try:
         resolved = resolve_compiler("zdbsp", zdbsp_path)
-    except CompilerUnavailable:
+    except CompilerUnavailable as exc:
+        warnings.warn(f"ZDBSP not available: {exc}", stacklevel=2)
         return False
+    input_maps = _wad_maps(wad_path) or {}
 
-    tmp_path = wad_path.with_suffix(".zdbsp_tmp.wad")
     try:
-        subprocess.run(
-            [resolved, "-o", tmp_path, wad_path],
-            capture_output=True,
-            text=True,
-            check=True,
+        staging = tempfile.TemporaryDirectory(dir=wad_path.parent, prefix=".zdbsp-")
+    except OSError as exc:
+        warnings.warn(
+            f"Cannot create a ZDBSP staging directory next to {wad_path}: {exc}"
         )
-    except (OSError, subprocess.CalledProcessError):
-        tmp_path.unlink(missing_ok=True)
         return False
+    with staging as tmpdir:
+        tmp_path = Path(tmpdir) / wad_path.name
+        try:
+            subprocess.run(
+                [resolved, "-o", str(tmp_path), str(wad_path)],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                check=True,
+                timeout=timeout,
+            )
+        except subprocess.CalledProcessError as exc:
+            details = (exc.stderr or exc.stdout or "").strip()
+            warnings.warn(
+                f"ZDBSP failed with exit code {exc.returncode} for {wad_path}: {details}"
+            )
+            return False
+        except subprocess.TimeoutExpired:
+            warnings.warn(f"ZDBSP timed out after {timeout}s for {wad_path}")
+            return False
+        except OSError as exc:
+            warnings.warn(f"ZDBSP at '{resolved}' cannot run on this platform: {exc}")
+            return False
+        output_maps = _wad_maps(tmp_path)
+        if output_maps is None:
+            warnings.warn(
+                f"ZDBSP exited successfully but wrote no valid WAD for {wad_path}; keeping the original"
+            )
+            return False
+        missing = []
+        for map_name, expected_lumps in sorted(input_maps.items()):
+            out_lumps = output_maps.get(map_name)
+            if out_lumps is None or "NODES" not in out_lumps:
+                missing.append(map_name)
+                continue
+            ok = True
+            for lump_name, expected_size in expected_lumps.items():
+                if lump_name in _NODE_BUILDER_LUMPS:
+                    continue
+                if lump_name not in out_lumps:
+                    ok = False
+                    break
+                if expected_size > 0 and out_lumps[lump_name] == 0:
+                    ok = False
+                    break
+            if not ok:
+                missing.append(map_name)
+        if missing:
+            warnings.warn(
+                f"ZDBSP output for {wad_path} lacks maps, required lumps, or nodes for {', '.join(missing)}; "
+                "keeping the original"
+            )
+            return False
+        try:
+            tmp_path.replace(wad_path)
+        except OSError as exc:
+            warnings.warn(f"Could not replace {wad_path} with the ZDBSP output: {exc}")
+            return False
+        return True
 
+
+_NODE_BUILDER_LUMPS = frozenset(
+    {
+        "SEGS",
+        "SSECTORS",
+        "NODES",
+        "REJECT",
+        "BLOCKMAP",
+    }
+)
+
+_BINARY_MAP_LUMPS = frozenset(
+    {
+        "THINGS",
+        "LINEDEFS",
+        "SIDEDEFS",
+        "VERTEXES",
+        "SEGS",
+        "SSECTORS",
+        "NODES",
+        "SECTORS",
+        "REJECT",
+        "BLOCKMAP",
+        "BEHAVIOR",
+        "SCRIPTS",
+    }
+)
+
+
+def _wad_lump_entries(path: Path) -> list[tuple[str, int]] | None:
+    """(name, size) entries of `path`, or None unless its directory and every lump fit inside the file."""
     try:
-        tmp_path.replace(wad_path)
+        data = path.read_bytes()
     except OSError:
-        tmp_path.unlink(missing_ok=True)
-        return False
-    return True
+        return None
+    if len(data) < 12 or data[:4] not in (b"PWAD", b"IWAD"):
+        return None
+    num_lumps, dir_offset = struct.unpack_from("<ii", data, 4)
+    if num_lumps <= 0 or dir_offset < 12 or dir_offset + 16 * num_lumps > len(data):
+        return None
+    entries: list[tuple[str, int]] = []
+    for i in range(num_lumps):
+        offset, size, name = struct.unpack_from("<ii8s", data, dir_offset + 16 * i)
+        if size < 0 or offset < 0 or (size and offset + size > len(data)):
+            return None
+        entries.append((name.rstrip(b"\0").decode("ascii", "replace").upper(), size))
+    return entries
+
+
+def _wad_maps(path: Path) -> dict[str, dict[str, int]] | None:
+    """Binary-format maps in `path` as {marker: {lump_name: size}}, or None if not a valid WAD."""
+    entries = _wad_lump_entries(path)
+    if entries is None:
+        return None
+    maps: dict[str, dict[str, int]] = {}
+    for i in range(len(entries) - 1):
+        marker = entries[i][0]
+        if entries[i + 1][0] != "THINGS" or marker in _BINARY_MAP_LUMPS:
+            continue
+        end = i + 1
+        while end < len(entries) and entries[end][0] in _BINARY_MAP_LUMPS:
+            end += 1
+        maps[marker] = {name: size for name, size in entries[i + 1 : end]}
+    return maps
 
 
 class DoomMapData:

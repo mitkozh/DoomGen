@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import atexit
 import os
 import platform
 import shutil
 import subprocess
 import sys
 import sysconfig
+from contextlib import ExitStack
 from functools import lru_cache
 from importlib.resources import as_file, files
 from pathlib import Path
@@ -75,10 +77,14 @@ def get_platform() -> str:
     return f"{_os_name()}-{_arch_name()}"
 
 
+_RESOURCE_STACK = ExitStack()
+atexit.register(_RESOURCE_STACK.close)
+
+
+@lru_cache(maxsize=1)
 def _bin_dir() -> Path:
     ref = files("doomgen") / "bin"
-    with as_file(ref) as path:
-        return Path(path)
+    return Path(_RESOURCE_STACK.enter_context(as_file(ref)))
 
 
 def _bundled_path(tool: str) -> Path | None:
@@ -124,7 +130,7 @@ def _resolve_path(executable_path: str | os.PathLike[str]) -> Path | None:
     raw = os.fspath(executable_path)
     found = shutil.which(raw)
     path = Path(found) if found is not None else Path(raw)
-    return path if path.is_file() else None
+    return Path(os.path.abspath(path)) if path.is_file() else None
 
 
 @lru_cache(maxsize=128)
@@ -214,7 +220,7 @@ def resolve_compiler(tool: str, explicit: str | None = None) -> str:
 
     system = shutil.which(tool)
     if system is not None and can_run_compiler(tool, system):
-        return system
+        return os.path.abspath(system)
 
     message = f"No usable {tool} compiler was found for {get_platform()}."
     if bundled_error is not None:

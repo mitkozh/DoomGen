@@ -1,28 +1,79 @@
-"""Translate a Voronoi layout graph into Doom map data."""
+"""Translate classified layout edges into Doom map data."""
 
 from __future__ import annotations
 
-from typing import Dict
+from typing import TYPE_CHECKING, Dict, Iterable, List, Tuple
 
 from shapely.geometry import LineString
 
-from doomgen.abstraction.layout import ConnectionType, LayoutGraph
+from doomgen.abstraction.layout import AreaConfig, ConnectionType, LayoutGraph
 from doomgen.doom.specials import LinedefFlags
 from doomgen.doom.wad import DoomMapData
-from doomgen.geometry.mesh import VoronoiMesh
+
+if TYPE_CHECKING:
+    from doomgen.geometry.arrangement import Edge
+
+
+def _area_config(graph: LayoutGraph, area_id: str) -> AreaConfig | None:
+    area = graph.get_area(area_id) if area_id != "VOID" else None
+    return area.config if area is not None else None
 
 
 class MapTranslator:
-    """Translate a Voronoi mesh into sectors, sidedefs, and linedefs."""
+    """Translate polygon-layout edges into sectors, sidedefs, and linedefs."""
 
     def __init__(self, map_data: DoomMapData, use_hexen_format: bool = False):
         self.map_data = map_data
         self.use_hexen_format = use_hexen_format
         self.area_to_sector_idx: Dict[str, int] = {}
+        self.blocking_edges: List[Tuple[LineString, str, str]] = []
 
-    def translate(self, mesh: VoronoiMesh, graph: LayoutGraph):
-        """Populate `map_data` from the mesh and area graph."""
+    def translate(self, edges: Iterable[Edge], graph: LayoutGraph) -> None:
+        """Populate `map_data` from edge dicts and the area graph.
+
+        Each edge has `line` (front side on the right), `front_area`,
+        `back_area` ("VOID" for outer walls), `type` (void_wall/solid/portal)
+        and `connection`. Areas that no edge references get no sector.
+        Every edge written as an impassable line is recorded in
+        `blocking_edges` as `(line, front_area, back_area)`.
+        """
+        ridges = list(edges)
+        referenced = set()
+        for ridge in ridges:
+            front_area = ridge["front_area"]
+            back_area = ridge["back_area"]
+            rtype = ridge["type"]
+            config_front = _area_config(graph, front_area)
+            config_back = _area_config(graph, back_area)
+
+            if rtype == "void_wall":
+                if config_front is None:
+                    raise ValueError(
+                        f"void_wall edge references unknown front area {front_area!r}"
+                    )
+                if back_area != "VOID":
+                    raise ValueError(
+                        f"void_wall edge must have back_area='VOID', got {back_area!r}"
+                    )
+            elif rtype == "solid":
+                if config_front is None or config_back is None:
+                    raise ValueError(
+                        f"solid edge between '{front_area}' and '{back_area}' needs a known area on both sides"
+                    )
+            elif rtype == "portal":
+                if config_front is None or config_back is None:
+                    raise ValueError(
+                        f"Portal between '{front_area}' and '{back_area}' needs an area on both sides"
+                    )
+            else:
+                raise ValueError(f"Unknown edge type: {rtype!r}")
+
+            referenced.add(front_area)
+            referenced.add(back_area)
+
         for area_id, area in graph.areas.items():
+            if area_id not in referenced:
+                continue
             sector_idx = self.map_data.add_sector(
                 floor_height=area.config.floor_height,
                 ceiling_height=area.config.ceiling_height,
@@ -34,8 +85,6 @@ class MapTranslator:
                 **area.config.properties,
             )
             self.area_to_sector_idx[area_id] = sector_idx
-
-        ridges = mesh.get_ridges_for_translation()
 
         for ridge in ridges:
             line_geom: LineString = ridge["line"]
@@ -54,89 +103,87 @@ class MapTranslator:
 
             if x1 == x2 and y1 == y2:
                 continue
+            segment = LineString([(x1, y1), (x2, y2)])
 
             sec_front = self.area_to_sector_idx.get(front_area)
             sec_back = self.area_to_sector_idx.get(back_area)
 
+            config_front = _area_config(graph, front_area)
+            config_back = _area_config(graph, back_area)
+
             v1_idx = self.map_data.add_vertex(x1, y1)
             v2_idx = self.map_data.add_vertex(x2, y2)
-
-            front = graph.get_area(front_area) if front_area != "VOID" else None
-            back = graph.get_area(back_area) if back_area != "VOID" else None
-            config_front = front.config if front is not None else None
-            config_back = back.config if back is not None else None
 
             side_front = -1
             side_back = -1
 
             if rtype == "void_wall":
-                if sec_front is not None:
-                    assert config_front is not None
-                    side_front = self.map_data.add_sidedef(
-                        sector=sec_front,
-                        middle_texture=config_front.wall_texture,
-                        **config_front.properties,
-                    )
+                assert sec_front is not None and config_front is not None
+                side_front = self.map_data.add_sidedef(
+                    sector=sec_front,
+                    middle_texture=config_front.wall_texture,
+                    **config_front.properties,
+                )
 
             elif rtype == "solid":
-                if sec_front is not None:
-                    assert config_front is not None
-                    side_front = self.map_data.add_sidedef(
-                        sector=sec_front,
-                        middle_texture=config_front.wall_texture,
-                        **config_front.properties,
-                    )
-                    self.map_data.add_linedef(
-                        start_vertex=v1_idx,
-                        end_vertex=v2_idx,
-                        front_sidedef=side_front,
-                        back_sidedef=-1,
-                        flags=LinedefFlags.BLOCKING,
-                    )
+                assert (
+                    sec_front is not None
+                    and config_front is not None
+                    and sec_back is not None
+                    and config_back is not None
+                )
+                side_front = self.map_data.add_sidedef(
+                    sector=sec_front,
+                    middle_texture=config_front.wall_texture,
+                    **config_front.properties,
+                )
+                self.map_data.add_linedef(
+                    start_vertex=v1_idx,
+                    end_vertex=v2_idx,
+                    front_sidedef=side_front,
+                    back_sidedef=-1,
+                    flags=LinedefFlags.BLOCKING,
+                )
 
-                if sec_back is not None:
-                    assert config_back is not None
-                    side_back = self.map_data.add_sidedef(
-                        sector=sec_back,
-                        middle_texture=config_back.wall_texture,
-                        **config_back.properties,
-                    )
-                    self.map_data.add_linedef(
-                        start_vertex=v2_idx,
-                        end_vertex=v1_idx,
-                        front_sidedef=side_back,
-                        back_sidedef=-1,
-                        flags=LinedefFlags.BLOCKING,
-                    )
+                side_back = self.map_data.add_sidedef(
+                    sector=sec_back,
+                    middle_texture=config_back.wall_texture,
+                    **config_back.properties,
+                )
+                self.map_data.add_linedef(
+                    start_vertex=v2_idx,
+                    end_vertex=v1_idx,
+                    front_sidedef=side_back,
+                    back_sidedef=-1,
+                    flags=LinedefFlags.BLOCKING,
+                )
 
+                self.blocking_edges.append((segment, front_area, back_area))
                 continue
 
             elif rtype == "portal":
-                assert sec_front is not None and sec_back is not None
-                assert config_front is not None and config_back is not None
+                assert (
+                    config_front is not None
+                    and config_back is not None
+                    and sec_front is not None
+                    and sec_back is not None
+                )
                 s_front = self.map_data.sectors[sec_front]
                 s_back = self.map_data.sectors[sec_back]
 
                 # Always populate portal upper/lower textures so later dynamic height
                 # changes still have wall surfaces to reveal.
-                if config_back:
-                    lower_front = config_back.wall_texture
-                    if config_back.lower_texture:
-                        lower_front = config_back.lower_texture
-                else:
-                    lower_front = "-"
+                lower_front = config_back.wall_texture
+                if config_back.lower_texture:
+                    lower_front = config_back.lower_texture
 
-                lower_back = "-"
                 upper_front = config_front.wall_texture
                 if config_front.upper_texture:
                     upper_front = config_front.upper_texture
 
-                if config_back:
-                    upper_back = config_back.wall_texture
-                    if config_back.upper_texture:
-                        upper_back = config_back.upper_texture
-                else:
-                    upper_back = "-"
+                upper_back = config_back.wall_texture
+                if config_back.upper_texture:
+                    upper_back = config_back.upper_texture
 
                 lower_back = config_front.wall_texture
                 if config_front.lower_texture:
@@ -165,10 +212,12 @@ class MapTranslator:
             flags = 0
             special = 0
             tag = 0
+            door_config = None
 
             connection = ridge.get("connection")
 
             if rtype == "portal":
+                # Checked when the portal's sidedefs were written above.
                 assert config_front is not None and config_back is not None
                 flags |= LinedefFlags.TWO_SIDED
 
@@ -226,7 +275,6 @@ class MapTranslator:
                         else:
                             special = 1
 
-                    door_config = None
                     if is_front_door:
                         door_config = config_front
                     elif is_back_door:
@@ -256,19 +304,14 @@ class MapTranslator:
                 if "flags" in connection.properties:
                     flags |= connection.properties["flags"]
 
-            if special > 0 and not args:
-                door_config = None
-                if connection and connection.type == ConnectionType.DOOR:
-                    if is_front_door:
-                        door_config = config_front
-                    elif is_back_door:
-                        door_config = config_back
+            if special > 0 and door_config:
+                if not args and door_config.linedef_args:
+                    args = door_config.linedef_args
+                if door_config.linedef_flags is not None:
+                    flags |= door_config.linedef_flags
 
-                if door_config:
-                    if door_config.linedef_args:
-                        args = door_config.linedef_args
-                    if door_config.linedef_flags is not None:
-                        flags |= door_config.linedef_flags
+            if flags & LinedefFlags.BLOCKING:
+                self.blocking_edges.append((segment, front_area, back_area))
 
             self.map_data.add_linedef(
                 start_vertex=v1_idx,

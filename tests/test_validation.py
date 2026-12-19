@@ -111,6 +111,10 @@ class TestCorridorWidth:
     def test_wide_corridor_passes(self):
         assert validate_corridor_width(box(0, 0, 200, 200))[0] is True
 
+    def test_exact_min_width_corridor_passes(self):
+        assert validate_corridor_width(box(0, 0, 200, 64), min_width=64) == (True, 64)
+        assert validate_corridor_width(box(0, 0, 200, 63.95), min_width=64)[0] is False
+
     def test_narrow_corridor_reports_width(self):
         valid, width = validate_corridor_width(box(0, 0, 10, 200), min_width=64)
 
