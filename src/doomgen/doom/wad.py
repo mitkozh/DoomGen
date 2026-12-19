@@ -41,7 +41,9 @@ _UINT8_MAX = 0xFF
 
 def _check_sidedef_ref(value: int, label: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError(f"{label}: value {value!r} must be an integer")
+        raise TypeError(
+            f"{label}: expected int, got {type(value).__name__} ({value!r})"
+        )
     if value == -1:
         return -1
     if not 0 <= value <= _UINT16_MAX:
@@ -52,9 +54,18 @@ def _check_sidedef_ref(value: int, label: str) -> int:
 
 
 def _check_int_range(value: int, lo: int, hi: int, label: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or not lo <= value <= hi:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(
+            f"{label}: expected int, got {type(value).__name__} ({value!r})"
+        )
+    if not lo <= value <= hi:
         raise ValueError(f"{label}: value {value!r} is outside range {lo}..{hi}")
     return value
+
+
+def _check_thing_angle(value: int, label: str) -> int:
+    angle = _check_int_range(value, _INT16_MIN, _UINT16_MAX, label)
+    return angle & _UINT16_MAX
 
 
 class WADWriter:
@@ -309,9 +320,7 @@ class WADWriter:
                 thing.type = _check_int_range(
                     int(t["type"]), 0, _UINT16_MAX, f"thing {i} type"
                 )
-                thing.angle = _check_int_range(
-                    t.get("angle", 0), 0, _UINT16_MAX, f"thing {i} angle"
-                )
+                thing.angle = _check_thing_angle(t.get("angle", 0), f"thing {i} angle")
                 f = _check_int_range(
                     t.get("flags", HEXEN_DEFAULT_FLAGS),
                     0,
@@ -357,9 +366,7 @@ class WADWriter:
                         y=_check_int_range(
                             t["y"], MAP_MIN_COORD, MAP_MAX_COORD, f"thing {i} y"
                         ),
-                        angle=_check_int_range(
-                            t.get("angle", 0), 0, _UINT16_MAX, f"thing {i} angle"
-                        ),
+                        angle=_check_thing_angle(t.get("angle", 0), f"thing {i} angle"),
                         type=_check_int_range(
                             int(t["type"]), 0, _UINT16_MAX, f"thing {i} type"
                         ),
