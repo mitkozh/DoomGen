@@ -223,7 +223,37 @@ class TestStairs:
         with pytest.warns(UserWarning, match="Reducing steps"):
             steps = builder.add_stairs("a", "b", num_steps=128, width=40)
         assert len(steps) >= 1
-        assert requested_slices <= 4 * 128
+        assert requested_slices <= 6 * 128
+
+    def test_large_bend_probes_nearby_counts_before_binary_search(self):
+        builder = ProceduralMapBuilder(seed=1)
+        builder.add_area("a", (0, 0, 400, 400), floor_height=0, ceiling_height=728)
+        builder.add_area(
+            "b", (1200, 900, 400, 400), floor_height=600, ceiling_height=728
+        )
+        builder.add_area("c", (600, 0, 100, 1200))
+
+        with pytest.warns(UserWarning, match="Reducing steps"):
+            steps = builder.add_stairs("a", "b", num_steps=120, width=64)
+        assert len(steps) == 117
+
+    def test_nearby_stair_probes_do_not_starve_climbable_rescue(self):
+        builder = ProceduralMapBuilder(seed=1)
+        builder.add_area("a", (0, 0, 400, 400), floor_height=0, ceiling_height=728)
+        builder.add_area(
+            "b", (900, 300, 400, 400), floor_height=600, ceiling_height=728
+        )
+        builder.add_area("c", (500, 400, 80, 600))
+
+        with pytest.warns(UserWarning, match="Reducing steps"):
+            steps = builder.add_stairs("a", "b", num_steps=160, width=64)
+        assert len(steps) >= 31
+        heights = [
+            0,
+            *(builder.graph.get_area(s).config.floor_height for s in steps),
+            600,
+        ]
+        assert max(b - a for a, b in zip(heights, heights[1:])) <= 24
 
     def test_non_monotonic_bend_finds_highest_passable_step_count(self):
         builder = ProceduralMapBuilder(seed=1)

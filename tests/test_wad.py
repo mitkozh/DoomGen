@@ -182,6 +182,38 @@ class TestWADWriter:
         with pytest.raises(ValueError, match="x_offset"):
             w_side.save(tmp_path / "bad_off_x.wad")
 
+    def test_thing_angle_supports_signed_int_and_rejects_float_or_overflow(
+        self, tmp_path
+    ):
+        from omg import WAD as OMGWAD
+        from omg import MapEditor
+
+        for hexen in (False, True):
+            writer = WADWriter()
+            data = writer.create_map("MAP01")
+            if hexen:
+                data.behavior = b"ACS\x00"
+            data.add_sector()
+            data.add_thing(x=0, y=0, thing_type=1, angle=-90)
+            wad_path = tmp_path / f"neg_angle_{hexen}.wad"
+            writer.save(wad_path)
+            editor = MapEditor(OMGWAD(str(wad_path)).maps["MAP01"])
+            assert editor.things[0].angle == (-90 & 0xFFFF)
+
+        w_float = WADWriter()
+        d_float = w_float.create_map("MAP01")
+        d_float.add_sector()
+        d_float.add_thing(x=0, y=0, thing_type=1, angle=90.0)  # type: ignore[arg-type]
+        with pytest.raises(TypeError, match="expected int"):
+            w_float.save(tmp_path / "float_angle.wad")
+
+        w_big = WADWriter()
+        d_big = w_big.create_map("MAP01")
+        d_big.add_sector()
+        d_big.add_thing(x=0, y=0, thing_type=1, angle=70000)
+        with pytest.raises(ValueError, match="outside range"):
+            w_big.save(tmp_path / "big_angle.wad")
+
 
 class TestRunZdbsp:
     def test_missing_tool_warns_and_returns_false(self):
