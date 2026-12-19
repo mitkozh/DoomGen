@@ -9,7 +9,7 @@ import networkx as nx
 import numpy as np
 import shapely
 from scipy.spatial import Delaunay, QhullError
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
 
@@ -21,22 +21,31 @@ class NavGraph:
     free: BaseGeometry = field(default_factory=Polygon)
     barriers: BaseGeometry | None = None
 
-    def nearest_node(self, x: float, y: float) -> Optional[int]:
+    def nearest_node(
+        self, x: float, y: float, *, require_free: bool = False
+    ) -> Optional[int]:
         """Closest node reachable from (x, y) in a straight line that crosses no barrier.
 
-        Nodes whose line also stays in free space are preferred. Returns None
-        if every nearby node lies behind a barrier.
+        Nodes whose line also stays in free space are preferred. With
+        `require_free=True`, `(x, y)` itself and the connecting segment must
+        lie inside `self.free`. Returns None if no qualifying node exists.
         """
         if not self.points:
             return None
+        if require_free:
+            if self.free.is_empty or not self.free.covers(Point(x, y)):
+                return None
         pts = np.asarray(self.points)
         order = np.argsort(((pts - (x, y)) ** 2).sum(axis=1))[:16]
         lines = shapely.linestrings([[(x, y), pts[i]] for i in order])
         reachable = ~_blocked(self.barriers, lines)
         if not self.free.is_empty:
-            inside = reachable & shapely.covers(self.free.buffer(0.5), lines)
+            free_region = self.free if require_free else self.free.buffer(0.5)
+            inside = reachable & shapely.covers(free_region, lines)
             if inside.any():
                 return int(order[np.argmax(inside)])
+            if require_free:
+                return None
         return int(order[np.argmax(reachable)]) if reachable.any() else None
 
     def path_distance(self, a: int, b: int) -> float:
@@ -77,33 +86,37 @@ def build_nav_graph(free, points: Sequence[Sequence[float]], barriers=None) -> N
     Edges that intersect `barriers` (e.g. wall lines) are always dropped, so a
     barrier thinner than the coverage tolerance still blocks movement.
     """
+    free_geom = free if free is not None else Polygon()
+    graph = nx.Graph()
+    if free_geom.is_empty:
+        return NavGraph([], graph, nx.Graph(), free_geom, barriers)
+
     pts_list = [(float(p[0]), float(p[1])) for p in points]
     pts = np.asarray(pts_list, dtype=float).reshape(-1, 2)
-    graph = nx.Graph()
     for i, (x, y) in enumerate(pts_list):
         graph.add_node(i, pos=(x, y))
 
     edges = sorted(_candidate_edges(pts))
-    if edges and free is not None and not free.is_empty:
+    if edges:
         lines = shapely.linestrings([[pts[u], pts[v]] for u, v in edges])
-        inside = shapely.covers(free.buffer(0.5), lines) & ~_blocked(barriers, lines)
+        inside = shapely.covers(free_geom, lines) & ~_blocked(barriers, lines)
         for (u, v), ok in zip(edges, inside):
             if ok:
                 graph.add_edge(u, v, weight=float(np.hypot(*(pts[u] - pts[v]))))
     mst = nx.minimum_spanning_tree(graph, weight="weight")
-    return NavGraph(
-        pts_list, graph, mst, free if free is not None else Polygon(), barriers
-    )
+    return NavGraph(pts_list, graph, mst, free_geom, barriers)
 
 
 def is_navigable(nav: NavGraph, required: Iterable[Sequence[float]] = ()) -> bool:
     """True if the graph is connected, or if all `required` points share one component."""
-    if nav.graph.number_of_nodes() == 0:
+    if nav.free.is_empty or nav.graph.number_of_nodes() == 0:
         return False
     required = list(required)
     if not required:
         return bool(nx.is_connected(nav.graph))
-    nodes = [nav.nearest_node(float(p[0]), float(p[1])) for p in required]
+    nodes = [
+        nav.nearest_node(float(p[0]), float(p[1]), require_free=True) for p in required
+    ]
     if None in nodes:
         return False
     comp = nx.node_connected_component(nav.graph, nodes[0])
