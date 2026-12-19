@@ -58,7 +58,7 @@ def build_dandelion(seed: int = 7) -> ProceduralMapBuilder:
 
     builder.add_area(
         "Puff",
-        Point(0, 0).buffer(600, resolution=3),
+        Point(0, 0).buffer(600, quad_segs=3),
         floor_height=0,
         ceiling_height=192,
         floor_texture="GRASS1",
@@ -67,7 +67,7 @@ def build_dandelion(seed: int = 7) -> ProceduralMapBuilder:
     )
     builder.add_area(
         "Core",
-        Point(0, 0).buffer(250, resolution=3),
+        Point(0, 0).buffer(250, quad_segs=3),
         floor_height=8,
         ceiling_height=192,
         floor_texture="FLAT14",
@@ -86,7 +86,7 @@ def build_dandelion(seed: int = 7) -> ProceduralMapBuilder:
         y = length * math.sin(math.radians(angle))
         builder.add_area(
             name,
-            Point(x, y).buffer(radius, resolution=2),
+            Point(x, y).buffer(radius, quad_segs=2),
             floor_height=height,
             ceiling_height=192,
             floor_texture=rng.choice(TUFT_FLOORS),
