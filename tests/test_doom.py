@@ -195,10 +195,10 @@ class TestTagRegistry:
 
 
 class TestACSCompilation:
-    """Tests for ACS compilation with bundled compiler."""
+    """Tests for ACS compilation with ACC."""
 
-    def test_acs_compile_with_bundled_compiler(self, tmp_path):
-        """Test that ACS compilation uses bundled compiler by default."""
+    def test_acs_compile_with_default_compiler(self, tmp_path):
+        """Test that ACS compilation uses the resolved ACC compiler by default."""
         from unittest.mock import patch
 
         from doomgen.logic.acs_builder import ACSBuilder, ScriptType
@@ -267,6 +267,66 @@ class TestACSCompilation:
             mock_resolve.assert_called_once_with("acc", custom_path)
             call_args = mock_run.call_args[0][0]
             assert call_args[0] == custom_path
+
+    def test_acs_compile_resolves_relative_acc_path_before_changing_cwd(
+        self, tmp_path, monkeypatch
+    ):
+        from unittest.mock import patch
+
+        from doomgen.logic.acs_builder import ACSBuilder, ScriptType
+
+        tool_dir = tmp_path / "tools"
+        tool_dir.mkdir()
+        fake_acc = tool_dir / "acc"
+        fake_acc.write_bytes(b"")
+        (tool_dir / "zcommon.acs").write_text("// stub")
+        monkeypatch.chdir(tmp_path)
+
+        builder = ACSBuilder()
+        builder.add_script(ScriptType.OPEN, 'Print(s:"Hello World");')
+
+        with (
+            patch(
+                "doomgen.logic.acs_builder.resolve_compiler",
+                return_value="./tools/acc",
+            ),
+            patch(
+                "doomgen.logic.acs_builder.subprocess.run",
+                side_effect=_fake_acc(b"ok"),
+            ) as mock_run,
+        ):
+            assert builder.compile(acc_path="./tools/acc") == b"ok"
+            cmd = mock_run.call_args[0][0]
+            assert Path(cmd[0]).is_absolute()
+            assert Path(cmd[0]).resolve() == fake_acc.resolve()
+            assert "-i" in cmd
+
+    def test_acs_compile_supports_explicit_include_dir(self, tmp_path):
+        from unittest.mock import patch
+
+        from doomgen.logic.acs_builder import ACSBuilder, ScriptType
+
+        headers = tmp_path / "headers"
+        headers.mkdir()
+        (headers / "zcommon.acs").write_text("// stub")
+
+        builder = ACSBuilder()
+        builder.add_script(ScriptType.OPEN, 'Print(s:"Hello World");')
+
+        with (
+            patch(
+                "doomgen.logic.acs_builder.resolve_compiler",
+                return_value="/custom/bin/acc",
+            ),
+            patch(
+                "doomgen.logic.acs_builder.subprocess.run",
+                side_effect=_fake_acc(b"ok"),
+            ) as mock_run,
+        ):
+            assert builder.compile(include_dir=headers) == b"ok"
+            cmd = mock_run.call_args[0][0]
+            idx = cmd.index("-i")
+            assert Path(cmd[idx + 1]) == headers.resolve()
 
     def test_acs_compile_never_returns_stale_output(self, tmp_path, monkeypatch):
         """A pre-existing (relative) output file is overwritten with fresh bytecode."""
@@ -611,7 +671,21 @@ class TestProceduralMapBuilderZDBSP:
         "payload, accepted",
         [
             (_wad_bytes([("LUMP", b"x")]), False),
-            (_wad_bytes([("MAP01", b""), ("THINGS", b""), ("LINEDEFS", b"")]), False),
+            (
+                _wad_bytes(
+                    [
+                        ("MAP01", b""),
+                        ("THINGS", b""),
+                        ("LINEDEFS", b""),
+                        ("BEHAVIOR", b""),
+                    ]
+                ),
+                False,
+            ),
+            (
+                _wad_bytes([("MAP01", b""), ("THINGS", b""), ("NODES", b"n")]),
+                False,
+            ),
             (
                 _wad_bytes(
                     [
@@ -621,10 +695,41 @@ class TestProceduralMapBuilderZDBSP:
                         ("NODES", b"n"),
                     ]
                 ),
+                False,
+            ),
+            (
+                _wad_bytes(
+                    [
+                        ("MAP01", b""),
+                        ("THINGS", b"t"),
+                        ("LINEDEFS", b"l"),
+                        ("BEHAVIOR", b""),
+                        ("NODES", b"n"),
+                    ]
+                ),
+                False,
+            ),
+            (
+                _wad_bytes(
+                    [
+                        ("MAP01", b""),
+                        ("THINGS", b"t"),
+                        ("LINEDEFS", b"l"),
+                        ("BEHAVIOR", b"ACS\x00"),
+                        ("NODES", b"n"),
+                    ]
+                ),
                 True,
             ),
         ],
-        ids=["map_dropped", "no_nodes", "map_with_nodes"],
+        ids=[
+            "map_dropped",
+            "no_nodes",
+            "linedefs_and_behavior_dropped",
+            "behavior_dropped",
+            "behavior_zeroed",
+            "all_required_lumps_and_nodes",
+        ],
     )
     def test_run_zdbsp_output_must_keep_every_map_with_nodes(
         self, tmp_path, payload, accepted
@@ -634,7 +739,14 @@ class TestProceduralMapBuilderZDBSP:
         from doomgen.doom.wad import run_zdbsp
 
         wad = tmp_path / "map.wad"
-        original = _wad_bytes([("MAP01", b""), ("THINGS", b""), ("LINEDEFS", b"")])
+        original = _wad_bytes(
+            [
+                ("MAP01", b""),
+                ("THINGS", b"t"),
+                ("LINEDEFS", b"l"),
+                ("BEHAVIOR", b"ACS\x00"),
+            ]
+        )
         wad.write_bytes(original)
         with (
             patch("doomgen.doom.wad.resolve_compiler", return_value="/fake/zdbsp"),
@@ -646,7 +758,9 @@ class TestProceduralMapBuilderZDBSP:
             warnings.simplefilter("always")
             assert run_zdbsp(wad, zdbsp_path="/fake/zdbsp") is accepted
         assert wad.read_bytes() == (payload if accepted else original)
-        assert accepted or "lacks maps or nodes for MAP01" in str(caught[0].message)
+        assert accepted or "lacks maps, required lumps, or nodes for MAP01" in str(
+            caught[0].message
+        )
 
     @pytest.mark.skipif(sys.platform == "win32", reason="needs a shebang executable")
     def test_run_zdbsp_non_utf8_error_output_is_reported(self, tmp_path):

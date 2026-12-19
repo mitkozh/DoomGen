@@ -104,7 +104,86 @@ class TestWADWriter:
 
         assert "MYLUMP" in OMGWAD(str(wad)).data
 
+    def test_out_of_range_vertex_raises(self, tmp_path):
+        writer = WADWriter()
+        data = writer.create_map("MAP01")
+        data.add_vertex(40000, 0)
+
+        with pytest.raises(ValueError, match="vertex 0 x"):
+            writer.save(tmp_path / "bad_vertex.wad")
+
+    def test_out_of_range_hexen_special_and_args_raise(self, tmp_path):
+        writer = WADWriter()
+        data = writer.create_map("MAP01")
+        data.behavior = b"ACS\x00"
+        data.add_sector()
+        data.add_sidedef(sector=0)
+        v0 = data.add_vertex(0, 0)
+        v1 = data.add_vertex(64, 0)
+        data.add_linedef(v0, v1, front_sidedef=0, special=300)
+
+        with pytest.raises(ValueError, match="Hexen special"):
+            writer.save(tmp_path / "bad_special.wad")
+
+        writer2 = WADWriter()
+        data2 = writer2.create_map("MAP01")
+        data2.behavior = b"ACS\x00"
+        data2.add_sector()
+        data2.add_sidedef(sector=0)
+        v0 = data2.add_vertex(0, 0)
+        v1 = data2.add_vertex(64, 0)
+        data2.add_linedef(v0, v1, front_sidedef=0, special=13, args=[-1, 16, 150, 1, 0])
+
+        with pytest.raises(ValueError, match="Hexen arg0"):
+            writer2.save(tmp_path / "bad_arg.wad")
+
+    def test_out_of_range_sidedef_refs_and_kwarg_overrides_raise(self, tmp_path):
+        for hexen in (False, True):
+            writer = WADWriter()
+            data = writer.create_map("MAP01")
+            if hexen:
+                data.behavior = b"ACS\x00"
+            data.add_sector()
+            data.add_sidedef(sector=0)
+            v0 = data.add_vertex(0, 0)
+            v1 = data.add_vertex(64, 0)
+            data.add_linedef(v0, v1, front_sidedef=65536, back_sidedef=-2)
+            with pytest.raises(ValueError, match="front_sidedef"):
+                writer.save(tmp_path / f"bad_front_{hexen}.wad")
+
+            writer_back = WADWriter()
+            data_back = writer_back.create_map("MAP01")
+            if hexen:
+                data_back.behavior = b"ACS\x00"
+            data_back.add_sector()
+            data_back.add_sidedef(sector=0)
+            v0 = data_back.add_vertex(0, 0)
+            v1 = data_back.add_vertex(64, 0)
+            data_back.add_linedef(v0, v1, front_sidedef=0, back_sidedef=-2)
+            with pytest.raises(ValueError, match="back_sidedef"):
+                writer_back.save(tmp_path / f"bad_back_{hexen}.wad")
+
+        w_sec = WADWriter()
+        d_sec = w_sec.create_map("MAP01")
+        d_sec.add_sector(z_floor=40000)
+        with pytest.raises(ValueError, match="floor_height"):
+            w_sec.save(tmp_path / "bad_z_floor.wad")
+
+        w_light = WADWriter()
+        d_light = w_light.create_map("MAP01")
+        d_light.add_sector(light=65537)
+        with pytest.raises(ValueError, match="light_level"):
+            w_light.save(tmp_path / "bad_light.wad")
+
+        w_side = WADWriter()
+        d_side = w_side.create_map("MAP01")
+        d_side.add_sector()
+        d_side.add_sidedef(sector=0, off_x=70000)
+        with pytest.raises(ValueError, match="x_offset"):
+            w_side.save(tmp_path / "bad_off_x.wad")
+
 
 class TestRunZdbsp:
-    def test_missing_tool_returns_false(self):
-        assert run_zdbsp("dummy.wad", zdbsp_path="/nonexistent/zdbsp") is False
+    def test_missing_tool_warns_and_returns_false(self):
+        with pytest.warns(UserWarning, match="ZDBSP not available"):
+            assert run_zdbsp("dummy.wad", zdbsp_path="/nonexistent/zdbsp") is False

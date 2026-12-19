@@ -158,3 +158,64 @@ def test_unsupported_platform_has_no_bundled_path(monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr("platform.machine", lambda: "ppc64le")
     assert _bundled_path("zdbsp") is None
+
+
+def test_bad_cached_acc_falls_back_to_path_then_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    bad_cache = tmp_path / "bad_acc"
+    bad_cache.write_bytes(b"not acc")
+    good_dir = tmp_path / "bin"
+    good_dir.mkdir()
+    good_acc = good_dir / ("acc.exe" if _os_name() == "windows" else "acc")
+    good_acc.write_bytes(b"good")
+    if _os_name() != "windows":
+        good_acc.chmod(0o755)
+
+    monkeypatch.setattr("doomgen.tools.acc.cached_acc_path", lambda: bad_cache)
+    monkeypatch.setenv("PATH", str(good_dir))
+    monkeypatch.setattr(
+        "doomgen.utils.paths.can_run_compiler",
+        lambda tool, path: tool == "acc" and os.path.samefile(path, good_acc),
+    )
+    resolved = resolve_compiler("acc")
+    assert Path(resolved).is_absolute()
+    assert os.path.samefile(resolved, good_acc)
+
+    monkeypatch.setattr(
+        "doomgen.utils.paths.can_run_compiler", lambda tool, path: False
+    )
+    with pytest.raises(CompilerUnavailable, match="No usable acc compiler"):
+        resolve_compiler("acc")
+
+
+def test_relative_explicit_path_resolves_absolute(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    try:
+        bundled = Path(get_bundled_compiler("zdbsp"))
+    except CompilerUnavailable as exc:
+        pytest.skip(str(exc))
+    if not can_run_compiler("zdbsp", bundled):
+        pytest.skip(f"bundled zdbsp cannot run on {get_platform()}")
+
+    local = tmp_path / bundled.name
+    local.write_bytes(bundled.read_bytes())
+    if _os_name() != "windows":
+        local.chmod(0o755)
+
+    monkeypatch.chdir(tmp_path)
+    resolved = resolve_compiler("zdbsp", explicit=f"./{bundled.name}")
+    assert Path(resolved).is_absolute()
+    assert os.path.samefile(resolved, local)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a shebang executable")
+def test_wrong_identity_executable_is_rejected(tmp_path: Path):
+    impostor = tmp_path / "zdbsp"
+    impostor.write_text(f"#!{sys.executable}\nprint('not a compiler')\n")
+    impostor.chmod(0o755)
+
+    assert can_run_compiler("zdbsp", impostor) is False
+    with pytest.raises(CompilerUnavailable, match="not usable"):
+        resolve_compiler("zdbsp", explicit=str(impostor))
