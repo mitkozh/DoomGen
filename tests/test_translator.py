@@ -1,11 +1,11 @@
-"""Map translation: mesh areas become sectors, shared edges become linedefs."""
+"""Map translation: area polygons become sectors, shared edges become linedefs."""
 
 from __future__ import annotations
 
 from doomgen.abstraction.layout import ConnectionType
 from doomgen.doom.specials import DoorAction, LinedefFlags
 
-from .helpers import build_wad, two_room_builder
+from .helpers import two_room_builder
 
 
 def blocking(lines: list[dict]) -> list[dict]:
@@ -20,17 +20,17 @@ class TestTranslation:
     def test_open_join_produces_two_sided_portals(self, tmp_path):
         builder = two_room_builder()
         builder.connect_adjacent("room_a", "room_b", ConnectionType.OPEN)
-        build_wad(builder, tmp_path / "open.wad")
+        built = builder.build(str(tmp_path / "open.wad"))
 
-        portals = two_sided(builder.map_data.linedefs)
+        portals = two_sided(built.linedefs)
         assert portals, "no two-sided portal between joined rooms"
         assert all(ld["back_sidedef"] != -1 for ld in portals)
 
     def test_map_edge_produces_blocking_walls(self, tmp_path):
         builder = two_room_builder()
-        build_wad(builder, tmp_path / "walls.wad")
+        built = builder.build(str(tmp_path / "walls.wad"))
 
-        walls = blocking(builder.map_data.linedefs)
+        walls = blocking(built.linedefs)
         assert walls, "no blocking walls around the map"
         assert all(ld["back_sidedef"] == -1 for ld in walls)
 
@@ -44,25 +44,22 @@ class TestTranslation:
             ceiling_height=0,
             connection_type=ConnectionType.DOOR,
         )
-        build_wad(builder, tmp_path / "door.wad")
+        built = builder.build(str(tmp_path / "door.wad"))
 
         assert any(
-            ld["special"] == DoorAction.DR_OPEN_WAIT_CLOSE
-            for ld in builder.map_data.linedefs
+            ld["special"] == DoorAction.DR_OPEN_WAIT_CLOSE for ld in built.linedefs
         )
 
     def test_window_join_uses_grate_mid_texture(self, tmp_path):
         builder = two_room_builder()
         builder.connect_adjacent("room_a", "room_b", ConnectionType.WINDOW)
-        build_wad(builder, tmp_path / "window.wad")
+        built = builder.build(str(tmp_path / "window.wad"))
 
-        assert any(
-            sd.get("middle_texture") == "MIDGRATE" for sd in builder.map_data.sidedefs
-        )
+        assert any(sd.get("middle_texture") == "MIDGRATE" for sd in built.sidedefs)
 
     def test_area_heights_land_in_sectors(self, tmp_path):
         builder = two_room_builder()
         builder.graph.get_area(builder.name_to_id["room_b"]).config.floor_height = 64
-        build_wad(builder, tmp_path / "heights.wad")
+        built = builder.build(str(tmp_path / "heights.wad"))
 
-        assert [s["floor_height"] for s in builder.map_data.sectors] == [0, 64]
+        assert [s["floor_height"] for s in built.sectors] == [0, 64]

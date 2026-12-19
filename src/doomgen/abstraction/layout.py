@@ -1,6 +1,7 @@
 """
-Abstract layout representation for the Voronoi-first Doom map generator.
-Defines Areas (abstract regions) and their relationships, independent of geometry.
+Abstract layout representation for the DoomGen map generator.
+Defines Areas (abstract regions) and their relationships, independent of geometry;
+the exact area polygons live in `doomgen.geometry.arrangement.PolygonLayout`.
 """
 
 from __future__ import annotations
