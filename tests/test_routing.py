@@ -14,7 +14,7 @@ from doomgen.geometry.shapes import as_polygon, circle, rect
 
 
 def _touch_len(a, b) -> float:
-    return a.buffer(0.5).intersection(b.boundary).length
+    return float(a.buffer(0.5).intersection(b.boundary).length)
 
 
 class TestRouteCorridor:

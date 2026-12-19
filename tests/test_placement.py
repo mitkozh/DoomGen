@@ -82,6 +82,55 @@ class TestRelaxedSpots:
         assert len(spots) == 1
         assert region.contains(Point(spots[0]))
 
+    def test_fully_blocked_area_and_zero_count_return_empty(self):
+        region = as_polygon(rect(0, 0, 256, 256))
+        blocker = as_polygon(rect(0, 0, 256, 256))
+        assert relaxed_spots(region, count=0, clearance=16, rng=_rng()) == []
+        assert (
+            relaxed_spots(
+                region, count=0, clearance=16, obstacles=[blocker], rng=_rng()
+            )
+            == []
+        )
+        assert (
+            relaxed_spots(
+                region, count=2, clearance=16, obstacles=[blocker], rng=_rng()
+            )
+            == []
+        )
+
+    def test_clipped_voronoi_handles_duplicate_sites_and_unordered_fallback(
+        self, monkeypatch
+    ):
+        import shapely
+
+        from doomgen.placement.voronoi import clipped_voronoi_cells
+
+        clip = as_polygon(rect(0, 0, 256, 256))
+        mixed = clipped_voronoi_cells([(0, 0), (0, 0), (1, 1)], clip)
+        assert len(mixed) == 3
+        assert mixed[0].equals(mixed[1])
+        assert all(not c.is_empty for c in mixed)
+
+        identical = clipped_voronoi_cells([(0, 0), (0, 0)], clip)
+        assert len(identical) == 2
+        assert all(c.equals(clip) for c in identical)
+
+        real_voronoi = shapely.voronoi_polygons
+        pts = [(0, 0), (0, 0), (0, 1), (1, 0), (1, 1)]
+        box_clip = as_polygon(rect(0, 0, 6, 6))
+        for exc_cls in (TypeError, shapely.errors.UnsupportedGEOSVersionError):
+
+            def fake_voronoi(geom, *, ordered=False, _exc=exc_cls, **kw):
+                if ordered:
+                    raise _exc("ordered unsupported")
+                return real_voronoi(geom, ordered=False, **kw)
+
+            monkeypatch.setattr(shapely, "voronoi_polygons", fake_voronoi)
+            cells = clipped_voronoi_cells(pts, box_clip)
+            assert len(cells) == len(pts)
+            assert all(cell.covers(Point(p)) for p, cell in zip(pts, cells))
+
 
 class TestBuilderSpots:
     def test_random_point_is_deterministic_per_seed(self):
@@ -226,6 +275,36 @@ class TestNavGraph:
         for s, g, d in pairs:
             assert d >= 1200
             assert region.contains(Point(s)) and region.contains(Point(g))
+
+    def test_blocked_room_is_not_navigable(self):
+        b = ProceduralMapBuilder(seed=42)
+        b.add_area("A", (0, 0, 256, 256))
+        blocker = as_polygon(rect(0, 0, 256, 256))
+        nav = b.nav_graph("A", clearance=16, obstacles=[blocker])
+        assert nav.free.is_empty
+        assert nav.points == []
+        assert not is_navigable(nav)
+
+    def test_required_point_inside_obstacle_is_rejected(self):
+        b = ProceduralMapBuilder(seed=42)
+        b.add_area("A", (0, 0, 256, 256))
+        obstacle = as_polygon(rect(0, 0, 100, 100))
+        nav = b.nav_graph("A", clearance=16, spacing=32, obstacles=[obstacle])
+        assert not nav.free.covers(Point(0, 0))
+        assert not is_navigable(nav, required=[(0, 0), (90, 90)])
+        assert not is_navigable(nav, required=[(65.6, 0), (90, 90)])
+
+        nav0 = b.nav_graph("A", clearance=0, spacing=32, obstacles=[obstacle])
+        assert not nav0.free.covers(Point(49.6, 0))
+        assert not is_navigable(nav0, required=[(49.6, 0), (90, 90)])
+
+    def test_nav_graph_accepts_one_shot_obstacle_iterator(self):
+        b = ProceduralMapBuilder(seed=42)
+        b.add_area("A", (0, 0, 256, 256))
+        obstacle = as_polygon(rect(0, 0, 100, 100))
+        nav = b.nav_graph("A", clearance=16, spacing=32, obstacles=iter([obstacle]))
+        assert nav.points
+        assert all(nav.free.buffer(0.5).covers(Point(p)) for p in nav.points)
 
 
 class TestObstacles:

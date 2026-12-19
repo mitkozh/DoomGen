@@ -30,7 +30,7 @@ class TestThingIds:
 
         assert data.things[0]["type"] == ThingType.PLAYER1_START == 1
 
-    def test_builder_fallback_matches_shotgun(self):
+    def test_shotgun_doom_ed_num(self):
         assert ThingType.SHOTGUN.value == 2001
 
     def test_map_spot_for_acs_spawns(self):
