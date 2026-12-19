@@ -8,7 +8,7 @@ from typing import Iterable, Optional
 
 import numpy as np
 
-from doomgen.placement.free_space import free_space
+from doomgen.placement.free_space import free_space, obstacle_geometry
 from doomgen.placement.voronoi import lloyd_relax
 
 MAX_SPOTS = 1500
@@ -30,17 +30,33 @@ def relaxed_spots(
     rng: np.random.Generator,
     obstacles: Iterable = (),
     iterations: int = 5,
+    fallback_to_center: bool = True,
 ) -> list[tuple[float, float]]:
     """Centroidal-Voronoi spots inside `region`, at least `clearance` from walls/obstacles.
 
-    If no point has the requested clearance (area smaller than the player),
-    the region's representative point is returned instead.
+    When `fallback_to_center` is True and the unobstructed region itself is
+    smaller than `2 * clearance`, the region's representative point is returned
+    provided no obstacle covers it. Fully obstructed regions and non-positive
+    counts return an empty list.
     """
     if region is None or region.is_empty:
         return []
-    free = free_space(region, clearance, obstacles)
+    if count is not None and int(count) <= 0:
+        return []
+    obs_geoms = [
+        g
+        for g in (obstacle_geometry(o) for o in obstacles)
+        if g is not None and not g.is_empty
+    ]
+    free = free_space(region, clearance, obs_geoms)
     if free.is_empty:
+        if not fallback_to_center:
+            return []
+        if obs_geoms and not free_space(region, clearance).is_empty:
+            return []
         rp = region.representative_point()
+        if any(o.covers(rp) for o in obs_geoms):
+            return []
         return [(rp.x, rp.y)]
     n = count if count is not None else spot_count(free, spacing)
     pts = lloyd_relax(free, int(n), rng, iterations=iterations)

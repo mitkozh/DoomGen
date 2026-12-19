@@ -103,6 +103,8 @@ def scatter_obstacles(
     """
     if region is None or region.is_empty or count <= 0:
         return []
+    if not kinds:
+        raise ValueError("kinds must contain at least one obstacle kind")
     if spacing < 2 * clearance:
         print(
             f"Warning: obstacle spacing {spacing} is below the player diameter {2 * clearance}."
@@ -147,6 +149,7 @@ def scatter_obstacles(
                 obstacles=[s.polygon for s in specs],
                 rng=rng,
                 iterations=2,
+                fallback_to_center=False,
             )
             nav = build_nav_graph(free, probe)
             if not is_navigable(nav, required=keep_clear):

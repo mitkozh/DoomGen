@@ -40,16 +40,28 @@ def clipped_voronoi_cells(points, clip) -> list[Polygon]:
         return []
     if len(pts) == 1:
         return [clip]
-    diagram = shapely.voronoi_polygons(MultiPoint(pts), extend_to=clip, ordered=True)
-    cells = np.array(list(diagram.geoms), dtype=object)
-    if len(cells) != len(pts):
-        # Duplicate input points collapse into one cell; match cells by containment.
+    unique_pts, inverse = np.unique(pts, axis=0, return_inverse=True)
+    if len(unique_pts) == 1:
+        return [clip] * len(pts)
+    ordered = True
+    try:
+        diagram = shapely.voronoi_polygons(
+            MultiPoint(unique_pts), extend_to=clip, ordered=True
+        )
+        cells = np.array(list(diagram.geoms), dtype=object)
+    except (shapely.errors.ShapelyError, TypeError):
+        ordered = False
+        diagram = shapely.voronoi_polygons(MultiPoint(unique_pts), extend_to=clip)
+        cells = np.array(list(diagram.geoms), dtype=object)
+    if not ordered or len(cells) != len(unique_pts):
         matched = []
-        for x, y in pts:
-            hit = next((c for c in cells if c.covers(shapely.Point(x, y))), Polygon())
+        for x, y in unique_pts:
+            pt = shapely.Point(x, y)
+            hit = next((c for c in cells if c.covers(pt)), Polygon())
             matched.append(hit)
         cells = np.array(matched, dtype=object)
-    return list(shapely.intersection(cells, clip))
+    clipped = list(shapely.intersection(cells, clip))
+    return [clipped[int(idx)] for idx in inverse]
 
 
 def lloyd_relax(
