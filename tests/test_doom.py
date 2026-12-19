@@ -2,6 +2,7 @@
 Tests for the Doom translator module.
 """
 
+import os
 import struct
 import subprocess
 import sys
@@ -266,7 +267,7 @@ class TestACSCompilation:
             # Verify the custom path was used
             mock_resolve.assert_called_once_with("acc", custom_path)
             call_args = mock_run.call_args[0][0]
-            assert call_args[0] == custom_path
+            assert call_args[0] == os.path.abspath(custom_path)
 
     def test_acs_compile_resolves_relative_acc_path_before_changing_cwd(
         self, tmp_path, monkeypatch
