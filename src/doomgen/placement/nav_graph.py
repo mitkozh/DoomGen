@@ -81,10 +81,11 @@ def _candidate_edges(pts: np.ndarray) -> set[tuple[int, int]]:
 
 
 def build_nav_graph(free, points: Sequence[Sequence[float]], barriers=None) -> NavGraph:
-    """Delaunay graph of `points`, keeping only edges whose segment stays in `free`.
+    """Delaunay graph of `points`, keeping only edges covered by `free` (boundary allowed).
 
-    Edges that intersect `barriers` (e.g. wall lines) are always dropped, so a
-    barrier thinner than the coverage tolerance still blocks movement.
+    Edges that intersect `barriers` (e.g. wall lines) are dropped, and `free=None`
+    or an empty `free` region yields an empty graph. Callers should pick point
+    spacing smaller than the narrowest free corridor width so turns stay connected.
     """
     free_geom = free if free is not None else Polygon()
     graph = nx.Graph()
@@ -108,7 +109,11 @@ def build_nav_graph(free, points: Sequence[Sequence[float]], barriers=None) -> N
 
 
 def is_navigable(nav: NavGraph, required: Iterable[Sequence[float]] = ()) -> bool:
-    """True if the graph is connected, or if all `required` points share one component."""
+    """True if the graph is connected, or if all `required` points share one component.
+
+    Every point in `required` must lie inside `nav.free` and connect to a node
+    via a segment covered by `nav.free` without crossing `nav.barriers`.
+    """
     if nav.free.is_empty or nav.graph.number_of_nodes() == 0:
         return False
     required = list(required)
