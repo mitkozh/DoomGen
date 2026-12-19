@@ -1,4 +1,4 @@
-"""ACS scripting: source rendering plus compilation through bundled ACC."""
+"""ACS scripting: source rendering plus compilation through ACC."""
 
 from __future__ import annotations
 

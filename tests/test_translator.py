@@ -63,3 +63,129 @@ class TestTranslation:
         built = builder.build(str(tmp_path / "heights.wad"))
 
         assert [s["floor_height"] for s in built.sectors] == [0, 64]
+
+    def test_unknown_wall_owner_and_preflight_atomicity(self):
+        import pytest
+        from shapely.geometry import LineString
+
+        from doomgen.abstraction.layout import Area, AreaConfig, LayoutGraph, Transform
+        from doomgen.doom.translator import MapTranslator
+        from doomgen.doom.wad import DoomMapData
+
+        graph = LayoutGraph()
+        room_id = graph.add_area(Area("room", Transform(), AreaConfig()))
+
+        valid_edge = {
+            "line": LineString([(0, 0), (0, 128)]),
+            "front_area": room_id,
+            "back_area": "VOID",
+            "type": "void_wall",
+            "connection": None,
+        }
+        bad_cases = [
+            (
+                [
+                    {
+                        "line": LineString([(0, 0), (0, 128)]),
+                        "front_area": "typo",
+                        "back_area": "VOID",
+                        "type": "void_wall",
+                        "connection": None,
+                    }
+                ],
+                "unknown front area",
+            ),
+            (
+                [
+                    {
+                        "line": LineString([(0, 0), (0, 128)]),
+                        "front_area": room_id,
+                        "back_area": "typo",
+                        "type": "void_wall",
+                        "connection": None,
+                    }
+                ],
+                "back_area='VOID'",
+            ),
+            (
+                [
+                    valid_edge,
+                    {
+                        "line": LineString([(0, 0), (0, 128)]),
+                        "front_area": room_id,
+                        "back_area": "VOID",
+                        "type": "bogus",
+                        "connection": None,
+                    },
+                ],
+                "Unknown edge type",
+            ),
+            (
+                [
+                    {
+                        "line": LineString([(0, 0), (0.1, 0.1)]),
+                        "front_area": room_id,
+                        "back_area": "VOID",
+                        "type": "bogus",
+                        "connection": None,
+                    }
+                ],
+                "Unknown edge type",
+            ),
+        ]
+        for edges, match in bad_cases:
+            md = DoomMapData("MAP01")
+            with pytest.raises(ValueError, match=match):
+                MapTranslator(md).translate(edges, graph)
+            assert md.sectors == []
+            assert md.vertices == []
+            assert md.sidedefs == []
+            assert md.linedefs == []
+
+    def test_door_flags_apply_even_with_explicit_connection_args(self):
+        from shapely.geometry import LineString
+
+        from doomgen.abstraction.layout import (
+            Area,
+            AreaConfig,
+            Connection,
+            LayoutGraph,
+            Transform,
+        )
+        from doomgen.doom.translator import MapTranslator
+        from doomgen.doom.wad import DoomMapData
+
+        graph = LayoutGraph()
+        room_id = graph.add_area(
+            Area("room", Transform(), AreaConfig(floor_height=0, ceiling_height=128))
+        )
+        door_id = graph.add_area(
+            Area(
+                "door",
+                Transform(),
+                AreaConfig(
+                    floor_height=0,
+                    ceiling_height=0,
+                    linedef_special=13,
+                    linedef_flags=0x600,
+                ),
+            )
+        )
+        conn = Connection(
+            room_id, door_id, ConnectionType.DOOR, {"args": [0, 16, 150, 1, 0]}
+        )
+        edge = {
+            "line": LineString([(0, 0), (0, 128)]),
+            "front_area": room_id,
+            "back_area": door_id,
+            "type": "portal",
+            "connection": conn,
+        }
+        md = DoomMapData("MAP01")
+        MapTranslator(md, use_hexen_format=True).translate([edge], graph)
+
+        assert len(md.linedefs) == 1
+        ld = md.linedefs[0]
+        assert ld["special"] == 13
+        assert ld["flags"] & 0x600 == 0x600
+        assert [ld[f"arg{i}"] for i in range(5)] == [0, 16, 150, 1, 0]
