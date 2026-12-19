@@ -150,25 +150,26 @@ class KeyMazeScenario(Scenario):
         ex, ey = coords[exit_pos]
         builder.add_thing("MAP_SPOT", ex, ey, tid=100)
 
+        exit_radius = min(96, cell // 2 - 24)
         acs = ACSBuilder()
         acs.add_include("zcommon.acs")
         acs.add_global_var("reward", 0, "int")
         acs.add_global_var("maze_cleared", 1, "int")
         acs.add_script(
             ScriptType.OPEN,
-            """
+            f"""
             reward = 0;
             maze_cleared = 0;
-            while (!maze_cleared) {
+            while (!maze_cleared) {{
                 int dx = (GetActorX(1000) - GetActorX(100)) >> 16;
                 int dy = (GetActorY(1000) - GetActorY(100)) >> 16;
-                if (GetActorProperty(1000, APROP_Health) > 0 && dx * dx + dy * dy <= 96 * 96) {
+                if (GetActorProperty(1000, APROP_Health) > 0 && dx * dx + dy * dy <= {exit_radius} * {exit_radius}) {{
                     maze_cleared = 1;
                     reward += 1.0;
                     Exit_Normal(0);
-                }
+                }}
                 Delay(4);
-            }
+            }}
             """,
             number=1,
         )
