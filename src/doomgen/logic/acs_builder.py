@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
@@ -299,14 +301,18 @@ while (true)
         return "\n".join(lines)
 
     def compile(
-        self, output_path: str | Path | None = None, acc_path: str | None = None
+        self,
+        output_path: str | Path | None = None,
+        acc_path: str | None = None,
+        include_dir: str | Path | None = None,
     ) -> bytes:
         """Compile the scripts with ACC and return the bytecode.
 
         By default ACC is resolved like every other DoomGen compiler: the
         copy installed by ``python -m doomgen.tools install acc`` first, then
         ``PATH``. Pass an explicit ``acc_path`` only when you deliberately want
-        a different executable.
+        a different executable. Pass ``include_dir`` when ``zcommon.acs`` lives
+        in a directory separate from the ACC binary.
 
         ACC always writes into a fresh temporary directory, so stale files at
         ``output_path`` can never be returned. If ``output_path`` is given, the
@@ -317,6 +323,16 @@ while (true)
         except CompilerUnavailable as exc:
             raise FileNotFoundError(str(exc)) from exc
 
+        acc_exec = os.path.abspath(shutil.which(acc_exec) or acc_exec)
+
+        explicit_include: Path | None = None
+        if include_dir is not None:
+            explicit_include = Path(include_dir).resolve()
+            if not explicit_include.is_dir():
+                raise FileNotFoundError(
+                    f"ACC include directory does not exist: '{include_dir}'."
+                )
+
         source_code = self.to_code()
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -324,11 +340,16 @@ while (true)
             source_file.write_text(source_code)
             obj_file = Path(tmpdir) / "script.o"
 
-            # The ACC installer keeps zcommon.acs and friends next to the binary.
-            include_dir = Path(acc_exec).resolve().parent
             cmd = [acc_exec]
-            if (include_dir / "zcommon.acs").is_file():
-                cmd.extend(["-i", str(include_dir)])
+            if explicit_include is not None:
+                cmd.extend(["-i", str(explicit_include)])
+            else:
+                for candidate in dict.fromkeys(
+                    (Path(acc_exec).parent, Path(acc_exec).resolve().parent)
+                ):
+                    if (candidate / "zcommon.acs").is_file():
+                        cmd.extend(["-i", str(candidate)])
+                        break
             cmd.extend([str(source_file), str(obj_file)])
 
             try:
