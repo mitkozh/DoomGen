@@ -192,25 +192,48 @@ class ACSBuilder:
         close_time: int = 105,  # Tics until auto-close
         speed: int = 16,
     ) -> int:
-        """Create a door open/close script."""
+        """Create an OPEN script that opens door sectors `tag` and closes them again.
+
+        The doors start opening `open_time` tics after the map starts. Once they
+        are fully open, they stay open for `close_time` tics and then close.
+        `TagWait` matters: the engine ignores `Door_Close` on a ceiling that is
+        still moving, so closing early would leave the door open forever.
+        """
         body = f"""
-Door_Open({tag}, {speed});
 Delay({open_time});
+Door_Open({tag}, {speed});
+TagWait({tag});
+Delay({close_time});
 Door_Close({tag}, {speed});
 """
         return self.add_script(ScriptType.OPEN, body.strip())
 
     def define_teleport_logic(self, source_tag: int, dest_tag: int) -> int:
-        """Create a teleporter script."""
+        """Create an OPEN script that turns lines `source_tag` into teleporters.
+
+        `source_tag` is a line id: in ACS (Hexen-format) maps, give the lines
+        `tag=source_tag` and no special, and the WAD writer stores it with
+        `Line_SetIdentification`. The lines' activation flags decide how the
+        teleport fires (e.g. player cross + repeatable). `dest_tag` is the TID
+        of the teleport destination thing.
+        """
         body = f"""
-Teleport({dest_tag}, 0, 0);
+SetLineSpecial({source_tag}, 70, {dest_tag}, 0, 0);  // 70 = Teleport(tid, tag, nosourcefog)
 """
-        return self.add_script(ScriptType.ENTER, body.strip())
+        return self.add_script(ScriptType.OPEN, body.strip())
 
     def define_spawn_enemies(
-        self, thing_type: int, spawn_tag: int, count: int = 1, delay: int = 35
+        self, thing_type: str, spawn_tag: int, count: int = 1, delay: int = 35
     ) -> int:
-        """Create a repeated enemy spawn script."""
+        """Create an OPEN script that spawns `count` actors at map spots with TID `spawn_tag`.
+
+        `thing_type` must be an actor class name such as ``"DoomImp"``:
+        ACS `SpawnSpot` looks actors up by class name, not by editor number.
+        """
+        if not isinstance(thing_type, str) or not thing_type or thing_type.isdigit():
+            raise ValueError(
+                f"thing_type must be an actor class name (e.g. 'DoomImp'), got {thing_type!r}"
+            )
         body = f"""
 for (int i = 0; i < {count}; i++)
 {{
@@ -277,15 +300,20 @@ while (true)
 
     def compile(
         self, output_path: str | Path | None = None, acc_path: str | None = None
-    ) -> bytes | None:
+    ) -> bytes:
         """Compile the scripts with ACC and return the bytecode.
 
-        By default the ACC binary bundled with DoomGen is used. Pass an
-        explicit ``acc_path`` only when you deliberately want a different
-        executable.
+        By default ACC is resolved like every other DoomGen compiler: the
+        copy installed by ``python -m doomgen.tools install acc`` first, then
+        ``PATH``. Pass an explicit ``acc_path`` only when you deliberately want
+        a different executable.
+
+        ACC always writes into a fresh temporary directory, so stale files at
+        ``output_path`` can never be returned. If ``output_path`` is given, the
+        bytecode is also copied there.
         """
         try:
-            resolved = resolve_compiler("acc", acc_path)
+            acc_exec = resolve_compiler("acc", acc_path)
         except CompilerUnavailable as exc:
             raise FileNotFoundError(str(exc)) from exc
 
@@ -294,34 +322,49 @@ while (true)
         with tempfile.TemporaryDirectory() as tmpdir:
             source_file = Path(tmpdir) / "script.acs"
             source_file.write_text(source_code)
+            obj_file = Path(tmpdir) / "script.o"
 
-            if output_path:
-                obj_file = Path(output_path)
-            else:
-                obj_file = Path(tmpdir) / "script.o"
+            # The ACC installer keeps zcommon.acs and friends next to the binary.
+            include_dir = Path(acc_exec).resolve().parent
+            cmd = [acc_exec]
+            if (include_dir / "zcommon.acs").is_file():
+                cmd.extend(["-i", str(include_dir)])
+            cmd.extend([str(source_file), str(obj_file)])
 
             try:
                 subprocess.run(
-                    [resolved, str(source_file), str(obj_file)],
-                    capture_output=True,
-                    text=True,
-                    check=True,
+                    cmd, cwd=tmpdir, capture_output=True, text=True, check=True
                 )
-            except (FileNotFoundError, OSError) as exc:
+            except OSError as exc:
                 raise FileNotFoundError(
-                    f"ACC compiler could not be executed: '{resolved}'."
+                    f"ACC compiler could not be executed: '{acc_exec}'."
                 ) from exc
             except subprocess.CalledProcessError as exc:
+                err_file = Path(tmpdir) / "acs.err"
+                details = (
+                    err_file.read_text(errors="replace").strip()
+                    if err_file.is_file()
+                    else ""
+                )
+                if not details:
+                    details = "\n".join(
+                        part.strip()
+                        for part in (exc.stderr, exc.stdout)
+                        if part and part.strip()
+                    )
+                raise RuntimeError(f"ACC compilation failed:\n{details}") from exc
+
+            if not obj_file.is_file() or obj_file.stat().st_size == 0:
                 raise RuntimeError(
-                    f"ACC compilation failed (exit {exc.returncode}).\n"
-                    f"--- ACC stdout ---\n{exc.stdout}\n"
-                    f"--- ACC stderr ---\n{exc.stderr}"
-                ) from exc
+                    f"ACC at '{acc_exec}' exited successfully but did not produce bytecode."
+                )
+            bytecode = obj_file.read_bytes()
 
-            if obj_file.exists():
-                return obj_file.read_bytes()
-
-            return None
+        if output_path:
+            out = Path(output_path)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(bytecode)
+        return bytecode
 
     def save_source(self, filepath: str | Path) -> None:
         """Write the rendered ACS source to disk."""
