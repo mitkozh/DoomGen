@@ -300,7 +300,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
     { name = "scipy", specifier = ">=1.10.0" },
     { name = "setuptools", marker = "extra == 'dev'", specifier = ">=77.0" },
-    { name = "shapely", specifier = ">=2.0.0" },
+    { name = "shapely", specifier = ">=2.1.0" },
     { name = "twine", marker = "extra == 'dev'", specifier = ">=5.0.0" },
 ]
 provides-extras = ["viz", "dev"]
