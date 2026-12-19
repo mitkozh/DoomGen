@@ -19,7 +19,7 @@ import math
 import random
 from pathlib import Path
 
-from shapely.geometry import Point
+from shapely.geometry import MultiPolygon, Point, Polygon
 
 from doomgen import ProceduralMapBuilder
 
@@ -27,7 +27,8 @@ OUTPUT_DIR = Path(__file__).resolve().parent / "output"
 SEEDS = (7, 8, 9)
 
 BOUNDS = (-2200, -2200, 2200, 2200)
-NUM_SEEDS = 12000
+FILAMENT_WIDTH = 64
+STAIR_WIDTH = 96
 ROSTER = ["ZOMBIEMAN", "SHOTGUN_GUY", "IMP", "DEMON"]
 TUFT_FLOORS = ["CEIL5_1", "CEIL5_2", "FLAT5_4", "MFLR8_1", "FLOOR5_2", "GRASS2"]
 
@@ -50,10 +51,10 @@ def plan(seed: int):
     return rng, angles, lengths, radii, high, heights
 
 
-def build_dandelion(seed: int = 7, num_seeds: int = NUM_SEEDS) -> ProceduralMapBuilder:
+def build_dandelion(seed: int = 7) -> ProceduralMapBuilder:
     """Build the dandelion layout without writing a WAD."""
     rng, angles, lengths, radii, high, heights = plan(seed)
-    builder = ProceduralMapBuilder(bounds=BOUNDS, num_seeds=num_seeds, seed=seed)
+    builder = ProceduralMapBuilder(bounds=BOUNDS, seed=seed)
 
     builder.add_area(
         "Puff",
@@ -96,12 +97,12 @@ def build_dandelion(seed: int = 7, num_seeds: int = NUM_SEEDS) -> ProceduralMapB
 
     for i, tuft in enumerate(tufts):
         if i in high:
-            builder.add_stairs("Puff", tuft, num_steps=6, width=3)
+            builder.add_stairs("Puff", tuft, num_steps=6, width=STAIR_WIDTH)
         else:
             builder.add_corridor(
                 "Puff",
                 tuft,
-                width=3,
+                width=FILAMENT_WIDTH,
                 floor_texture="FLOOR5_3",
                 ceiling_height=192,
                 wall_texture="BROWN96",
@@ -212,9 +213,9 @@ def _area_name(builder: ProceduralMapBuilder, area_id: str) -> str:
     return area.name if area is not None else area_id
 
 
-def _tuft_color(name: str, point_idx: int) -> tuple[float, float, float]:
+def _tuft_color(name: str, part_idx: int) -> tuple[float, float, float]:
     base = (237, 234, 224)
-    digest = hashlib.sha256(f"{name}:{point_idx}".encode()).digest()
+    digest = hashlib.sha256(f"{name}:{part_idx}".encode()).digest()
     delta = (digest[0] / 255 - 0.5) * 0.10
     red, green, blue = (c / 255 + delta for c in base)
     return (
@@ -224,30 +225,41 @@ def _tuft_color(name: str, point_idx: int) -> tuple[float, float, float]:
     )
 
 
-def _area_color(name: str, point_idx: int) -> tuple[float, float, float]:
+def _area_color(name: str, part_idx: int) -> tuple[float, float, float]:
     from matplotlib import colors as mcolors
 
     if name.startswith("Tuft"):
-        return _tuft_color(name, point_idx)
+        return _tuft_color(name, part_idx)
     base = PALETTE.get(name, "#8A6F4D" if name.startswith("stairs") else "#5A6577")
     red, green, blue = mcolors.to_rgb(base)
     hue, _, saturation = colorsys.rgb_to_hls(red, green, blue)
-    digest = hashlib.sha256(f"{name}:{point_idx}".encode()).digest()
+    digest = hashlib.sha256(f"{name}:{part_idx}".encode()).digest()
     delta = (digest[0] / 255 - 0.5) * 0.08
     return colorsys.hls_to_rgb(
         (hue + delta) % 1.0, 0.52 + delta, max(0.0, saturation - 0.04)
     )
 
 
-def _cell_polygons(builder: ProceduralMapBuilder):
+def _parts(region) -> list[Polygon]:
+    if isinstance(region, Polygon):
+        return [region]
+    if isinstance(region, MultiPolygon):
+        return list(region.geoms)
+    return []
+
+
+def _area_polygons(builder: ProceduralMapBuilder):
+    """Exterior rings of every area region, in layering order.
+
+    Areas added later with ``mode="overwrite"`` (the Core) are drawn on top of
+    the hole they cut, so holes need no special handling.
+    """
     polygons = []
     colors = []
-    for point_idx, polygon in builder.mesh.cells.items():
-        area_id = builder.seeds[point_idx].area_id
-        if area_id == "VOID" or polygon.is_empty:
-            continue
-        polygons.append(list(polygon.exterior.coords))
-        colors.append(_area_color(_area_name(builder, area_id), point_idx))
+    for area_id, region in builder.layout.regions().items():
+        for part_idx, polygon in enumerate(_parts(region)):
+            polygons.append(list(polygon.exterior.coords))
+            colors.append(_area_color(_area_name(builder, area_id), part_idx))
     return polygons, colors
 
 
@@ -264,7 +276,7 @@ def _set_limits(ax, polygons) -> None:
 def render_map(builder: ProceduralMapBuilder, output_path: str | Path) -> None:
     """Render one dandelion layout in the README style."""
     plt, PolyCollection, withStroke = _render_helpers()
-    polygons, colors = _cell_polygons(builder)
+    polygons, colors = _area_polygons(builder)
     fig, ax = plt.subplots(figsize=(10, 10), facecolor=BACKGROUND)
     ax.set_facecolor(BACKGROUND)
     ax.add_collection(
@@ -277,21 +289,16 @@ def render_map(builder: ProceduralMapBuilder, output_path: str | Path) -> None:
         )
     )
 
-    positions: dict[str, list] = {}
-    for seed in builder.seeds:
-        if seed.area_id == "VOID":
-            continue
-        positions.setdefault(_area_name(builder, seed.area_id), []).append(
-            (seed.x, seed.y)
-        )
-    for name, points in positions.items():
+    for area_id, region in builder.layout.regions().items():
+        name = _area_name(builder, area_id)
         if "corridor" in name or "stairs" in name:
             continue
         if name in ("Puff", "Core"):
             continue
+        label_point = region.representative_point()
         ax.text(
-            sum(x for x, _ in points) / len(points),
-            sum(y for _, y in points) / len(points),
+            label_point.x,
+            label_point.y,
             name.upper().replace("TUFT ", "T"),
             ha="center",
             va="center",
@@ -330,7 +337,7 @@ def render_seed_strip(builders, output_path: str | Path) -> None:
     plt, PolyCollection, _ = _render_helpers()
     fig, axes = plt.subplots(1, len(builders), figsize=(15, 5.2), facecolor=BACKGROUND)
     for ax, (seed, builder) in zip(axes, builders):
-        polygons, colors = _cell_polygons(builder)
+        polygons, colors = _area_polygons(builder)
         ax.add_collection(
             PolyCollection(
                 polygons,
