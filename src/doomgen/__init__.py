@@ -9,7 +9,6 @@ from doomgen.abstraction.layout import (
     LayoutGraph,
     Transform,
 )
-from doomgen.builder import ProceduralMapBuilder
 from doomgen.doom.things import ThingType
 from doomgen.doom.translator import MapTranslator
 from doomgen.doom.wad import DoomMapData, WADWriter, run_zdbsp
@@ -33,5 +32,4 @@ __all__ = [
     "run_zdbsp",
     "MapTranslator",
     "ThingType",
-    "ProceduralMapBuilder",
 ]
