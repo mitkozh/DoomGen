@@ -1,0 +1,358 @@
+name,parent,item,radius,height,step_height,health,speed,flags
+Actor,,,20,16,24,1000,0,
+ActorMover,PathFollower,,20,16,24,1000,0,noblockmap
+AimingCamera,SecurityCamera,,20,16,24,1000,0,noblockmap
+Allmap,MapRevealer,MapRevealer,20,16,24,1000,0,
+AmbientSound,Actor,,20,16,24,1000,0,noblockmap
+AmbientSoundNoGravity,AmbientSound,,20,16,24,1000,0,noblockmap
+Ammo,Inventory,Ammo,20,16,24,1000,0,
+Arachnotron,Actor,,64,64,24,500,12,ismonster solid
+ArachnotronPlasma,Actor,,13,8,24,1000,25,noblockmap
+Archvile,Actor,,20,56,24,700,15,ismonster solid
+ArchvileFire,Actor,,20,16,24,1000,0,noblockmap
+Armor,Inventory,Armor,20,16,24,1000,0,
+ArmorBonus,BasicArmorBonus,Armor,20,16,24,1000,0,
+AxeBlood,Actor,,2,4,24,1000,0,noblockmap
+BFG9000,DoomWeapon,Weapon,20,20,24,1000,0,
+BFGBall,Actor,,13,8,24,1000,25,noblockmap
+BFGExtra,Actor,,20,16,24,1000,0,noblockmap
+Backpack,BackpackItem,BackpackItem,20,26,24,1000,0,
+BackpackItem,Inventory,BackpackItem,20,16,24,1000,0,
+BaronBall,Actor,,6,16,24,1000,15,noblockmap
+BaronOfHell,Actor,,24,64,24,1000,8,ismonster solid
+BasicArmor,Armor,Armor,20,16,24,1000,0,
+BasicArmorBonus,Armor,Armor,20,16,24,1000,0,
+BasicArmorPickup,Armor,Armor,20,16,24,1000,0,
+Berserk,CustomInventory,CustomInventory,20,16,24,1000,0,
+BetaSkull,LostSoul,,16,56,24,100,8,ismonster solid
+BigTree,Actor,,32,108,24,1000,0,solid
+BlackParticleFountain,ParticleFountain,,20,0,24,6,0,noblockmap
+Blood,Actor,,20,16,24,1000,0,noblockmap
+BloodSplash,Actor,,2,4,24,1000,0,noblockmap
+BloodSplashBase,Actor,,20,16,24,1000,0,noblockmap noclip
+BloodSplatter,Actor,,2,4,24,1000,0,noblockmap
+BloodyTwitch,Actor,,16,68,24,1000,0,solid spawnceiling
+BlueArmor,BasicArmorPickup,Armor,20,16,24,1000,0,
+BlueArmorForMegasphere,BlueArmor,Armor,20,16,24,1000,0,
+BlueCard,DoomKey,Key,20,16,24,1000,0,
+BlueParticleFountain,ParticleFountain,,20,0,24,3,0,noblockmap
+BlueSkull,DoomKey,Key,20,16,24,1000,0,
+BlueTorch,Actor,,16,68,24,1000,0,solid
+BlurSphere,PowerupGiver,PowerupGiver,20,16,24,1000,0,
+BossBrain,Actor,,20,16,24,250,0,solid
+BossEye,Actor,,20,32,24,1000,0,noblockmap
+BossTarget,SpecialSpot,,20,32,24,1000,0,noblockmap
+BrainStem,Actor,,20,4,24,1000,0,noblockmap
+Bridge,CustomBridge,,32,2,24,1000,0,solid
+BridgeBall,Actor,,20,16,24,1000,0,noblockmap
+BulletPuff,Actor,,20,16,24,1000,0,noblockmap
+BurningBarrel,Actor,,16,32,24,1000,0,solid
+Cacodemon,Actor,,31,56,24,400,8,ismonster solid
+CacodemonBall,Actor,,6,8,24,1000,10,noblockmap
+CajunBodyNode,Actor,,20,16,24,1000,0,
+CajunTrace,Actor,,6,8,24,1000,12,noblockmap
+Candelabra,Actor,,16,60,24,1000,0,solid
+Candlestick,Actor,,20,14,24,1000,0,
+Cell,Ammo,Ammo,20,16,24,1000,0,
+CellPack,Cell,Ammo,20,16,24,1000,0,
+Chaingun,DoomWeapon,Weapon,20,16,24,1000,0,
+ChaingunGuy,Actor,,20,56,24,70,8,ismonster solid
+Chainsaw,Weapon,Weapon,20,16,24,1000,0,
+Clip,Ammo,Ammo,20,16,24,1000,0,
+ClipBox,Clip,Ammo,20,16,24,1000,0,
+ColonGibs,Actor,,20,4,24,1000,0,noblockmap
+ColorSetter,Actor,,20,16,24,1000,0,noblockmap
+Column,Actor,,16,48,24,1000,0,solid
+CommanderKeen,Actor,,16,72,24,100,0,ismonster solid spawnceiling
+CustomBridge,Actor,,32,2,24,1000,0,solid
+CustomInventory,Inventory,CustomInventory,20,16,24,1000,0,
+CustomSprite,Actor,,20,16,24,1000,0,noblockmap
+Cyberdemon,Actor,,40,110,24,4000,16,ismonster solid
+DeadCacodemon,Cacodemon,,20,16,24,1000,0,
+DeadDemon,Demon,,20,16,24,1000,0,
+DeadDoomImp,DoomImp,,20,16,24,1000,0,
+DeadLostSoul,LostSoul,,20,16,24,1000,0,
+DeadMarine,Actor,,20,16,24,1000,0,
+DeadShotgunGuy,ShotgunGuy,,20,16,24,1000,0,
+DeadStick,Actor,,16,64,24,1000,0,solid
+DeadZombieMan,ZombieMan,,20,16,24,1000,0,
+Decal,Actor,,20,16,24,1000,0,
+DehackedPickup,Inventory,DehackedPickup,20,16,24,1000,0,
+Demon,Actor,,30,56,24,150,10,ismonster solid
+Dirt1,Actor,,20,16,24,1000,0,noblockmap
+Dirt2,Actor,,20,16,24,1000,0,noblockmap
+Dirt3,Actor,,20,16,24,1000,0,noblockmap
+Dirt4,Actor,,20,16,24,1000,0,noblockmap
+Dirt5,Actor,,20,16,24,1000,0,noblockmap
+Dirt6,Actor,,20,16,24,1000,0,noblockmap
+DoomBuilderCamera,Actor,,20,16,24,1000,0,
+DoomImp,Actor,,20,56,24,60,8,ismonster solid
+DoomImpBall,Actor,,6,8,24,1000,10,noblockmap
+DoomKey,Key,Key,20,16,24,1000,0,
+DoomPlayer,PlayerPawn,,16,56,24,100,1,solid
+DoomUnusedStates,Actor,,20,16,24,1000,0,
+DoomWeapon,Weapon,Weapon,20,16,24,1000,0,
+EvilEye,Actor,,16,54,24,1000,0,solid
+EvilSceptre,ScoreItem,ScoreItem,20,10,24,1000,0,
+ExplosiveBarrel,Actor,,10,42,24,20,0,solid
+FS_Mapspot,MapSpot,,20,16,24,1000,0,noblockmap
+FadeSetter,Actor,,20,16,24,1000,0,noblockmap
+FakeInventory,Inventory,FakeInventory,20,16,24,1000,0,
+FastProjectile,Actor,,20,16,24,1000,0,noblockmap
+FatShot,Actor,,6,8,24,1000,20,noblockmap
+Fatso,Actor,,48,64,24,600,8,ismonster solid
+Fist,Weapon,Weapon,20,16,24,1000,0,
+FloatingSkull,Actor,,16,26,24,1000,0,solid
+GibbedMarine,Actor,,20,16,24,1000,0,
+GibbedMarineExtra,GibbedMarine,,20,16,24,1000,0,
+Gibs,RealGibs,,20,16,24,1000,0,
+GlassJunk,Actor,,20,16,24,3,0,noblockmap noclip
+GlassShard,Actor,,5,16,24,1000,0,noblockmap
+GreenArmor,BasicArmorPickup,Armor,20,16,24,1000,0,
+GreenParticleFountain,ParticleFountain,,20,0,24,2,0,noblockmap
+GreenTorch,Actor,,16,68,24,1000,0,solid
+Grenade,Actor,,8,8,24,1000,25,noblockmap
+GrenadeSmokeTrail,Actor,,20,16,24,1000,0,noblockmap noclip
+HangBNoBrain,Actor,,16,88,24,1000,0,solid spawnceiling
+HangNoGuts,Actor,,16,88,24,1000,0,solid spawnceiling
+HangTLookingDown,Actor,,16,64,24,1000,0,solid spawnceiling
+HangTLookingUp,Actor,,16,64,24,1000,0,solid spawnceiling
+HangTNoBrain,Actor,,16,64,24,1000,0,solid spawnceiling
+HangTSkull,Actor,,16,64,24,1000,0,solid spawnceiling
+HateTarget,Actor,,20,56,24,1000,0,
+HeadCandles,Actor,,16,42,24,1000,0,solid
+HeadOnAStick,Actor,,16,56,24,1000,0,solid
+HeadsOnAStick,Actor,,16,64,24,1000,0,solid
+Health,Inventory,Health,20,16,24,1000,0,
+HealthBonus,Health,Health,20,16,24,1000,0,
+HealthPickup,Inventory,HealthPickup,20,16,24,1000,0,
+HeartColumn,Actor,,16,40,24,1000,0,solid
+HellKnight,BaronOfHell,,24,64,24,500,8,ismonster solid
+HereticSoundSequence1,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence10,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence2,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence3,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence4,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence5,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence6,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence7,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence8,SoundSequence,,20,16,24,1000,0,noblockmap
+HereticSoundSequence9,SoundSequence,,20,16,24,1000,0,noblockmap
+HexenArmor,Armor,Armor,20,16,24,1000,0,
+IceChunk,Actor,,3,4,24,1000,0,noblockmap
+IceChunkHead,PlayerChunk,,3,4,24,100,1,
+Infrared,PowerupGiver,PowerupGiver,20,16,24,1000,0,
+InterpolationPoint,Actor,,20,16,24,1000,0,noblockmap
+InterpolationSpecial,Actor,,20,16,24,1000,0,noblockmap
+Inventory,Actor,,20,16,24,1000,0,
+InvisibleBridge,Actor,,32,4,24,1000,0,solid
+InvisibleBridge16,InvisibleBridge,,16,8,24,1000,0,solid
+InvisibleBridge32,InvisibleBridge,,32,8,24,1000,0,solid
+InvisibleBridge8,InvisibleBridge,,8,8,24,1000,0,solid
+InvulnerabilitySphere,PowerupGiver,PowerupGiver,20,16,24,1000,0,
+ItemFog,Actor,,20,16,24,1000,0,noblockmap
+Key,Inventory,Key,20,16,24,1000,0,
+LavaSmoke,Actor,,20,16,24,1000,0,noblockmap noclip
+LavaSplash,Actor,,20,16,24,1000,0,noblockmap noclip
+LiveStick,Actor,,16,64,24,1000,0,solid
+LostSoul,Actor,,16,56,24,100,8,ismonster solid
+LowerStackLookOnly,StackPoint,,20,16,24,1000,0,noblockmap
+MBFHelperDog,Actor,,12,28,24,500,10,ismonster solid
+MapMarker,Actor,,20,16,24,1000,0,noblockmap
+MapRevealer,Inventory,MapRevealer,20,16,24,1000,0,
+MapSpot,Actor,,20,16,24,1000,0,noblockmap
+MapSpotGravity,MapSpot,,20,16,24,1000,0,
+MarineBFG,ScriptedMarine,,16,56,24,100,8,ismonster solid
+MarineBerserk,MarineFist,,16,56,24,100,8,ismonster solid
+MarineChaingun,ScriptedMarine,,16,56,24,100,8,ismonster solid
+MarineChainsaw,ScriptedMarine,,16,56,24,100,8,ismonster solid
+MarineFist,ScriptedMarine,,16,56,24,100,8,ismonster solid
+MarinePistol,ScriptedMarine,,16,56,24,100,8,ismonster solid
+MarinePlasma,ScriptedMarine,,16,56,24,100,8,ismonster solid
+MarineRailgun,ScriptedMarine,,16,56,24,100,8,ismonster solid
+MarineRocket,MarineFist,,16,56,24,100,8,ismonster solid
+MarineSSG,ScriptedMarine,,16,56,24,100,8,ismonster solid
+MarineShotgun,ScriptedMarine,,16,56,24,100,8,ismonster solid
+Meat2,Actor,,16,84,24,1000,0,solid spawnceiling
+Meat3,Actor,,16,84,24,1000,0,solid spawnceiling
+Meat4,Actor,,16,68,24,1000,0,solid spawnceiling
+Meat5,Actor,,16,52,24,1000,0,solid spawnceiling
+Medikit,Health,Health,20,16,24,1000,0,
+Megasphere,CustomInventory,CustomInventory,20,16,24,1000,0,
+MegasphereHealth,Health,Health,20,16,24,1000,0,
+MorphProjectile,Actor,,20,16,24,1000,0,noblockmap
+MorphedMonster,Actor,,20,16,24,1000,0,ismonster solid
+MovingCamera,PathFollower,,20,16,24,1000,0,noblockmap
+MusicChanger,SectorAction,,20,16,24,1000,0,noblockmap
+NonsolidMeat2,Meat2,,20,84,24,1000,0,spawnceiling
+NonsolidMeat3,Meat3,,20,84,24,1000,0,spawnceiling
+NonsolidMeat4,Meat4,,20,68,24,1000,0,spawnceiling
+NonsolidMeat5,Meat5,,20,52,24,1000,0,spawnceiling
+NonsolidTwitch,BloodyTwitch,,20,68,24,1000,0,spawnceiling
+PainElemental,Actor,,31,56,24,400,8,ismonster solid
+ParticleFountain,Actor,,20,0,24,1000,0,noblockmap
+PathFollower,Actor,,20,16,24,1000,0,noblockmap
+PatrolPoint,Actor,,8,8,24,1000,0,noblockmap
+PatrolSpecial,Actor,,8,8,24,1000,0,noblockmap
+PickupFlash,Actor,,20,16,24,1000,0,
+Pistol,DoomWeapon,Weapon,20,16,24,1000,0,
+PlasmaBall,Actor,,13,8,24,1000,25,noblockmap
+PlasmaBall1,PlasmaBall,,13,8,24,1000,25,noblockmap
+PlasmaBall2,PlasmaBall1,,13,8,24,1000,25,noblockmap
+PlasmaRifle,DoomWeapon,Weapon,20,16,24,1000,0,
+PlayerChunk,PlayerPawn,,16,56,24,100,1,
+PlayerPawn,Actor,,16,56,24,100,1,solid
+PlayerSpeedTrail,Actor,,20,16,24,1000,0,noblockmap
+PointPuller,Actor,,20,16,24,1000,0,noblockmap
+PointPusher,Actor,,20,16,24,1000,0,noblockmap
+PowerBuddha,Powerup,Powerup,20,16,24,1000,0,
+PowerDamage,Powerup,Powerup,20,16,24,1000,0,
+PowerDoubleFiringSpeed,Powerup,Powerup,20,16,24,1000,0,
+PowerDrain,Powerup,Powerup,20,16,24,1000,0,
+PowerFlight,Powerup,Powerup,20,16,24,1000,0,
+PowerFrightener,Powerup,Powerup,20,16,24,1000,0,
+PowerGhost,PowerInvisibility,Powerup,20,16,24,1000,0,
+PowerHighJump,Powerup,Powerup,20,16,24,1000,0,
+PowerInfiniteAmmo,Powerup,Powerup,20,16,24,1000,0,
+PowerInvisibility,Powerup,Powerup,20,16,24,1000,0,
+PowerInvulnerable,Powerup,Powerup,20,16,24,1000,0,
+PowerIronFeet,Powerup,Powerup,20,16,24,1000,0,
+PowerLightAmp,Powerup,Powerup,20,16,24,1000,0,
+PowerMask,PowerIronFeet,Powerup,20,16,24,1000,0,
+PowerMinotaur,Powerup,Powerup,20,16,24,1000,0,
+PowerMorph,Powerup,Powerup,20,16,24,1000,0,
+PowerProtection,Powerup,Powerup,20,16,24,1000,0,
+PowerRegeneration,Powerup,Powerup,20,16,24,1000,0,
+PowerScanner,Powerup,Powerup,20,16,24,1000,0,
+PowerShadow,PowerInvisibility,Powerup,20,16,24,1000,0,
+PowerSpeed,Powerup,Powerup,20,16,24,1000,1.5,
+PowerStrength,Powerup,Powerup,20,16,24,1000,0,
+PowerTargeter,Powerup,Powerup,20,16,24,1000,0,
+PowerTimeFreezer,Powerup,Powerup,20,16,24,1000,0,
+PowerTorch,PowerLightAmp,Powerup,20,16,24,1000,0,
+PowerWeaponLevel2,Powerup,Powerup,20,16,24,1000,0,
+Powerup,Inventory,Powerup,20,16,24,1000,0,
+PowerupGiver,Inventory,PowerupGiver,20,16,24,1000,0,
+PurpleParticleFountain,ParticleFountain,,20,0,24,5,0,noblockmap
+PuzzleItem,Inventory,PuzzleItem,20,16,24,1000,0,
+RadSuit,PowerupGiver,PowerupGiver,20,46,24,1000,0,
+RandomSpawner,Actor,,20,16,24,1000,0,noblockmap thruactors
+RealGibs,Actor,,20,16,24,1000,0,
+RedCard,DoomKey,Key,20,16,24,1000,0,
+RedParticleFountain,ParticleFountain,,20,0,24,1,0,noblockmap
+RedSkull,DoomKey,Key,20,16,24,1000,0,
+RedTorch,Actor,,16,68,24,1000,0,solid
+Revenant,Actor,,20,56,24,300,10,ismonster solid
+RevenantTracer,Actor,,11,8,24,1000,10,noblockmap
+RevenantTracerSmoke,Actor,,20,16,24,1000,0,noblockmap
+Rock1,Actor,,20,16,24,1000,0,noblockmap
+Rock2,Actor,,20,16,24,1000,0,noblockmap
+Rock3,Actor,,20,16,24,1000,0,noblockmap
+Rocket,Actor,,11,8,24,1000,20,noblockmap
+RocketAmmo,Ammo,Ammo,20,16,24,1000,0,
+RocketBox,RocketAmmo,Ammo,20,16,24,1000,0,
+RocketLauncher,DoomWeapon,Weapon,20,16,24,1000,0,
+RocketSmokeTrail,Actor,,20,16,24,1000,0,noblockmap noclip
+SGShard0,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard1,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard2,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard3,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard4,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard5,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard6,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard7,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard8,GlassShard,,5,16,24,1000,0,noblockmap
+SGShard9,GlassShard,,5,16,24,1000,0,noblockmap
+ScoreItem,Inventory,ScoreItem,20,10,24,1000,0,
+ScriptedMarine,Actor,,16,56,24,100,8,ismonster solid
+SecActEnter,SectorAction,,20,16,24,1000,0,noblockmap
+SecActExit,SectorAction,,20,16,24,1000,0,noblockmap
+SecActEyesAboveC,SectorAction,,20,16,24,1000,0,noblockmap
+SecActEyesBelowC,SectorAction,,20,16,24,1000,0,noblockmap
+SecActEyesDive,SectorAction,,20,16,24,1000,0,noblockmap
+SecActEyesSurface,SectorAction,,20,16,24,1000,0,noblockmap
+SecActHitCeil,SectorAction,,20,16,24,1000,0,noblockmap
+SecActHitFakeFloor,SectorAction,,20,16,24,1000,0,noblockmap
+SecActHitFloor,SectorAction,,20,16,24,1000,0,noblockmap
+SecActUse,SectorAction,,20,16,24,1000,0,noblockmap
+SecActUseWall,SectorAction,,20,16,24,1000,0,noblockmap
+SecretTrigger,Actor,,20,16,24,1000,0,noblockmap
+SectorAction,Actor,,20,16,24,1000,0,noblockmap
+SectorFlagSetter,Actor,,20,16,24,1000,0,noblockmap
+SectorSilencer,Actor,,20,16,24,1000,0,noblockmap
+SecurityCamera,Actor,,20,16,24,1000,0,noblockmap
+Shell,Ammo,Ammo,20,16,24,1000,0,
+ShellBox,Shell,Ammo,20,16,24,1000,0,
+ShortBlueTorch,Actor,,16,37,24,1000,0,solid
+ShortGreenColumn,Actor,,16,40,24,1000,0,solid
+ShortGreenTorch,Actor,,16,37,24,1000,0,solid
+ShortRedColumn,Actor,,16,40,24,1000,0,solid
+ShortRedTorch,Actor,,16,37,24,1000,0,solid
+Shotgun,DoomWeapon,Weapon,20,16,24,1000,0,
+ShotgunGuy,Actor,,20,56,24,30,8,ismonster solid
+SkullColumn,Actor,,16,40,24,1000,0,solid
+SkyCamCompat,SkyViewpoint,,20,16,24,1000,0,noblockmap
+SkyPicker,Actor,,20,16,24,1000,0,noblockmap
+SkyViewpoint,Actor,,20,16,24,1000,0,noblockmap
+SlimeChunk,Actor,,2,4,24,1000,0,noblockmap
+SlimeSplash,Actor,,20,16,24,1000,0,noblockmap noclip
+SludgeChunk,Actor,,2,4,24,1000,0,noblockmap
+SludgeSplash,Actor,,20,16,24,1000,0,noblockmap noclip
+SmallBloodPool,Actor,,20,1,24,1000,0,noblockmap
+Soulsphere,Health,Health,20,16,24,1000,0,
+SoundEnvironment,Actor,,20,16,24,1000,0,noblockmap
+SoundSequence,Actor,,20,16,24,1000,0,noblockmap
+SoundSequenceSlot,Actor,,20,16,24,1000,0,noblockmap
+Spark,Actor,,20,16,24,1000,0,noblockmap
+SpawnFire,Actor,,20,78,24,1000,0,noblockmap
+SpawnShot,Actor,,6,32,24,1000,10,noblockmap noclip
+SpeakerIcon,Unknown,,32,56,24,1000,0,noblockmap
+SpecialSpot,Actor,,20,16,24,1000,0,
+Spectre,Demon,,30,56,24,150,10,ismonster solid
+SpiderMastermind,Actor,,128,100,24,3000,12,ismonster solid
+StackPoint,SkyViewpoint,,20,16,24,1000,0,noblockmap
+Stalagmite,Actor,,16,48,24,1000,0,solid
+Stalagtite,Actor,,16,40,24,1000,0,solid
+StealthArachnotron,Arachnotron,,64,64,24,500,12,ismonster solid
+StealthArchvile,Archvile,,20,56,24,700,15,ismonster solid
+StealthBaron,BaronOfHell,,24,64,24,1000,8,ismonster solid
+StealthCacodemon,Cacodemon,,31,56,24,400,8,ismonster solid
+StealthChaingunGuy,ChaingunGuy,,20,56,24,70,8,ismonster solid
+StealthDemon,Demon,,30,56,24,150,10,ismonster solid
+StealthDoomImp,DoomImp,,20,56,24,60,8,ismonster solid
+StealthFatso,Fatso,,48,64,24,600,8,ismonster solid
+StealthHellKnight,HellKnight,,24,64,24,500,8,ismonster solid
+StealthRevenant,Revenant,,20,56,24,300,10,ismonster solid
+StealthShotgunGuy,ShotgunGuy,,20,56,24,30,8,ismonster solid
+StealthZombieMan,ZombieMan,,20,56,24,20,8,ismonster solid
+Stimpack,Health,Health,20,16,24,1000,0,
+SuperShotgun,DoomWeapon,Weapon,20,16,24,1000,0,
+SwitchableDecoration,Actor,,20,16,24,1000,0,
+SwitchingDecoration,SwitchableDecoration,,20,16,24,1000,0,
+TallGreenColumn,Actor,,16,52,24,1000,0,solid
+TallRedColumn,Actor,,16,52,24,1000,0,solid
+TechLamp,Actor,,16,80,24,1000,0,solid
+TechLamp2,Actor,,16,60,24,1000,0,solid
+TechPillar,Actor,,16,128,24,1000,0,solid
+TeleportDest,Actor,,20,16,24,1000,0,noblockmap
+TeleportDest2,TeleportDest,,20,16,24,1000,0,noblockmap
+TeleportDest3,TeleportDest2,,20,16,24,1000,0,noblockmap
+TeleportFog,Actor,,20,16,24,1000,0,noblockmap
+TorchTree,Actor,,16,56,24,1000,0,solid
+UnholyBible,ScoreItem,ScoreItem,20,10,24,1000,0,
+Unknown,Actor,,32,56,24,1000,0,noblockmap
+UpperStackLookOnly,StackPoint,,20,16,24,1000,0,noblockmap
+WaterSplash,Actor,,2,4,24,1000,0,noblockmap
+WaterSplashBase,Actor,,20,16,24,1000,0,noblockmap noclip
+WaterZone,Actor,,20,16,24,1000,0,noblockmap
+Weapon,Inventory,Weapon,20,16,24,1000,0,
+WeaponGiver,Weapon,Weapon,20,16,24,1000,0,
+WeaponHolder,Inventory,WeaponHolder,20,16,24,1000,0,noblockmap
+WeaponPiece,Inventory,WeaponPiece,20,16,24,1000,0,
+WhiteParticleFountain,ParticleFountain,,20,0,24,7,0,noblockmap
+WolfensteinSS,Actor,,20,56,24,50,8,ismonster solid
+YellowCard,DoomKey,Key,20,16,24,1000,0,
+YellowParticleFountain,ParticleFountain,,20,0,24,4,0,noblockmap
+YellowSkull,DoomKey,Key,20,16,24,1000,0,
+ZBridge,CustomBridge,,32,2,24,1000,0,solid
+ZombieMan,Actor,,20,56,24,20,8,ismonster solid

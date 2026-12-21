@@ -1,0 +1,15 @@
+number,keys
+1,RedCard
+2,BlueCard
+3,YellowCard
+4,RedSkull
+5,BlueSkull
+6,YellowSkull
+129,RedCard|RedSkull
+130,BlueCard|BlueSkull
+131,YellowCard|YellowSkull
+132,RedCard|RedSkull
+133,BlueCard|BlueSkull
+134,YellowCard|YellowSkull
+229,BlueCard|BlueSkull YellowCard|YellowSkull RedCard|RedSkull
+101,BlueCard BlueSkull YellowCard YellowSkull RedCard RedSkull
