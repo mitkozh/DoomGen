@@ -9,7 +9,7 @@ description = "A Python library for seedable procedural generation of Doom WAD f
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE*"]
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.11"
 authors = [
     {name = "Anonymized Authors"}
 ]
@@ -21,12 +21,13 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Games/Entertainment :: First Person Shooters",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 # Runtime dependencies.
 dependencies = [
-    "omgifol>=0.5.0",
     "shapely>=2.1.0",
     "numpy>=1.24.0",
     "scipy>=1.10.0",
@@ -35,12 +36,14 @@ dependencies = [
 
 [project.optional-dependencies]
 viz = [
+    "omgifol>=0.5.0",
     "pillow>=12.2.0",
 ]
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "jsonschema>=4.0.0",
+    "omgifol>=0.5.0",
     "mypy>=1.0.0",
     "ruff>=0.1.0",
     "pillow>=12.2.0",
@@ -73,8 +76,10 @@ ignore_missing_imports = true
 [dependency-groups]
 dev = [
     "pytest>=7.0.0",
+    "pytest-xdist>=3.0.0",
     "pytest-cov>=4.0.0",
     "jsonschema>=4.0.0",
+    "omgifol>=0.5.0",
     "mypy>=1.0.0",
     "ruff>=0.1.0",
     "build>=1.0.0",
