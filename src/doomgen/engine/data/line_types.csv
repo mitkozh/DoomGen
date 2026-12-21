@@ -1,0 +1,350 @@
+number,action,flags,arguments
+1,Door_Raise,9728,0 16 150 tag
+2,Door_Open,0,tag 16
+3,Door_Close,0,tag 16
+4,Door_Raise,8192,tag 16 150
+5,Floor_RaiseToLowestCeiling,0,tag 8
+6,Ceiling_CrushAndRaiseDist,0,tag 8 16 10
+7,Stairs_BuildUpDoom,1024,tag 2 8
+8,Stairs_BuildUpDoom,0,tag 2 8
+9,Floor_Donut,1024,tag 4 4
+10,Plat_DownWaitUpStayLip,8192,tag 32 105 0
+11,Exit_Normal,1024,0
+12,Light_MaxNeighbor,0,tag
+13,Light_ChangeToValue,0,tag 255
+14,Plat_UpByValueStayTx,1024,tag 4 4
+15,Plat_UpByValueStayTx,1024,tag 4 3
+16,Door_CloseWaitOpen,0,tag 16 240
+17,Light_StrobeDoom,0,tag 5 35
+18,Floor_RaiseToNearest,1024,tag 8
+19,Floor_LowerToHighest,0,tag 8 128
+20,Plat_RaiseAndStayTx0,1024,tag 4
+21,Plat_DownWaitUpStayLip,1024,tag 32 105
+22,Plat_RaiseAndStayTx0,0,tag 4
+23,Floor_LowerToLowest,1024,tag 8
+24,Floor_RaiseToLowestCeiling,3072,tag 8
+25,Ceiling_CrushAndRaiseDist,0,tag 8 8 10
+26,Door_LockedRaise,1536,0 16 150 130 tag
+27,Door_LockedRaise,1536,0 16 150 131 tag
+28,Door_LockedRaise,1536,0 16 150 129 tag
+29,Door_Raise,1024,tag 16 150
+30,Floor_RaiseByTexture,0,tag 8
+31,Door_Open,1024,0 16 tag
+32,Door_LockedRaise,9216,0 16 0 130 tag
+33,Door_LockedRaise,9216,0 16 0 129 tag
+34,Door_LockedRaise,9216,0 16 0 131 tag
+35,Light_ChangeToValue,0,tag 35
+36,Floor_LowerToHighest,0,tag 32 136
+37,Floor_LowerToLowestTxTy,0,tag 8
+38,Floor_LowerToLowest,0,tag 8
+39,Teleport,8192,0 tag
+40,Generic_Ceiling,0,tag 8 0 1 8
+41,Ceiling_LowerToFloor,1024,tag 8
+42,Door_Close,1536,tag 16
+43,Ceiling_LowerToFloor,1536,tag 8
+44,Ceiling_LowerAndCrush,0,tag 8 0 2
+45,Floor_LowerToHighest,1536,tag 8 128
+46,Door_Open,11776,tag 16
+47,Plat_RaiseAndStayTx0,3072,tag 4
+48,Scroll_Texture_Left,0,64
+49,Ceiling_CrushAndRaiseDist,1024,tag 8 8 10
+50,Door_Close,1024,tag 16
+51,Exit_Secret,1024,0
+52,Exit_Normal,0,0
+53,Plat_PerpetualRaiseLip,0,tag 8 105 0
+54,Plat_Stop,0,tag
+55,Floor_RaiseAndCrushDoom,1024,tag 8 10 2
+56,Floor_RaiseAndCrushDoom,0,tag 8 10 2
+57,Ceiling_CrushStop,0,tag
+58,Floor_RaiseByValue,0,tag 8 24
+59,Floor_RaiseByValueTxTy,0,tag 8 24
+60,Floor_LowerToLowest,1536,tag 8
+61,Door_Open,1536,tag 16
+62,Plat_DownWaitUpStayLip,1536,tag 32 105 0
+63,Door_Raise,1536,tag 16 150
+64,Floor_RaiseToLowestCeiling,1536,tag 8
+65,Floor_RaiseAndCrushDoom,1536,tag 8 10 2
+66,Plat_UpByValueStayTx,1536,tag 4 3
+67,Plat_UpByValueStayTx,1536,tag 4 4
+68,Plat_RaiseAndStayTx0,1536,tag 4
+69,Floor_RaiseToNearest,1536,tag 8
+70,Floor_LowerToHighest,1536,tag 32 136
+71,Floor_LowerToHighest,1024,tag 32 136
+72,Ceiling_LowerAndCrush,512,tag 8 0 2
+73,Ceiling_CrushAndRaiseDist,512,tag 8 8 10
+74,Ceiling_CrushStop,512,tag
+75,Door_Close,512,tag 16
+76,Door_CloseWaitOpen,512,tag 16 240
+77,Ceiling_CrushAndRaiseDist,512,tag 8 16 10
+78,Floor_TransferNumeric,1536,tag
+79,Light_ChangeToValue,512,tag 35
+80,Light_MaxNeighbor,512,tag
+81,Light_ChangeToValue,512,tag 255
+82,Floor_LowerToLowest,512,tag 8
+83,Floor_LowerToHighest,512,tag 8 128
+84,Floor_LowerToLowestTxTy,512,tag 8
+85,Scroll_Texture_Right,0,64
+86,Door_Open,512,tag 16
+87,Plat_PerpetualRaiseLip,512,tag 8 105 0
+88,Plat_DownWaitUpStayLip,8704,tag 32 105 0
+89,Plat_Stop,512,tag
+90,Door_Raise,512,tag 16 150
+91,Floor_RaiseToLowestCeiling,512,tag 8
+92,Floor_RaiseByValue,512,tag 8 24
+93,Floor_RaiseByValueTxTy,512,tag 8 24
+94,Floor_RaiseAndCrushDoom,512,tag 8 10 2
+95,Plat_RaiseAndStayTx0,512,tag 4
+96,Floor_RaiseByTexture,512,tag 8
+97,Teleport,8704,0 tag
+98,Floor_LowerToHighest,512,tag 32 136
+99,Door_LockedRaise,1536,tag 64 0 130
+100,Stairs_BuildUpDoom,0,tag 32 16 0 0
+101,Floor_RaiseToLowestCeiling,1024,tag 8
+102,Floor_LowerToHighest,1024,tag 8 128
+103,Door_Open,1024,tag 16
+104,Light_MinNeighbor,0,tag
+105,Door_Raise,512,tag 64 150
+106,Door_Open,512,tag 64
+107,Door_Close,512,tag 64
+108,Door_Raise,0,tag 64 150
+109,Door_Open,0,tag 64
+110,Door_Close,0,tag 64
+111,Door_Raise,1024,tag 64 150
+112,Door_Open,1024,tag 64
+113,Door_Close,1024,tag 64
+114,Door_Raise,1536,tag 64 150
+115,Door_Open,1536,tag 64
+116,Door_Close,1536,tag 64
+117,Door_Raise,1536,0 64 150 tag
+118,Door_Open,1024,0 64 tag
+119,Floor_RaiseToNearest,0,tag 8
+120,Plat_DownWaitUpStayLip,512,tag 64 105 0
+121,Plat_DownWaitUpStayLip,0,tag 64 105 0
+122,Plat_DownWaitUpStayLip,1024,tag 64 105 0
+123,Plat_DownWaitUpStayLip,1536,tag 64 105 0
+124,Exit_Secret,0,0
+125,Teleport,2048,0 tag
+126,Teleport,2560,0 tag
+127,Stairs_BuildUpDoom,1024,tag 32 16 0 0
+128,Floor_RaiseToNearest,512,tag 8
+129,Floor_RaiseToNearest,512,tag 32
+130,Floor_RaiseToNearest,0,tag 32
+131,Floor_RaiseToNearest,1024,tag 32
+132,Floor_RaiseToNearest,1536,tag 32
+133,Door_LockedRaise,1024,tag 64 0 130
+134,Door_LockedRaise,1536,tag 64 0 129
+135,Door_LockedRaise,1024,tag 64 0 129
+136,Door_LockedRaise,1536,tag 64 0 131
+137,Door_LockedRaise,1024,tag 64 0 131
+138,Light_ChangeToValue,1536,tag 255
+139,Light_ChangeToValue,1536,tag 35
+140,Floor_RaiseByValueTimes8,1024,tag 8 64
+141,Ceiling_CrushAndRaiseSilentDist,0,tag 8 8 10
+142,Floor_RaiseByValueTimes8,0,tag 8 64
+143,Plat_UpByValueStayTx,0,tag 4 3
+144,Plat_UpByValueStayTx,0,tag 4 4
+145,Ceiling_LowerToFloor,0,tag 8
+146,Floor_Donut,0,tag 4 4
+147,Floor_RaiseByValueTimes8,512,tag 8 64
+148,Plat_UpByValueStayTx,512,tag 4 3
+149,Plat_UpByValueStayTx,512,tag 4 4
+150,Ceiling_CrushAndRaiseSilentDist,512,tag 8 8 10
+151,FloorAndCeiling_LowerRaise,512,tag 8 8
+152,Ceiling_LowerToFloor,512,tag 8
+153,Floor_TransferTrigger,0,tag
+154,Floor_TransferTrigger,512,tag
+155,Floor_Donut,512,tag 4 4
+156,Light_StrobeDoom,512,tag 5 35
+157,Light_MinNeighbor,512,tag
+158,Floor_RaiseByTexture,1024,tag 8
+159,Floor_LowerToLowestTxTy,1024,tag 8
+160,Floor_RaiseByValueTxTy,1024,tag 8 24
+161,Floor_RaiseByValue,1024,tag 8 24
+162,Plat_PerpetualRaiseLip,1024,tag 8 105 0
+163,Plat_Stop,1024,tag
+164,Ceiling_CrushAndRaiseDist,1024,tag 8 16 10
+165,Ceiling_CrushAndRaiseSilentDist,1024,tag 8 8 10
+166,FloorAndCeiling_LowerRaise,1024,tag 8 8 1998
+167,Ceiling_LowerAndCrush,1024,tag 8 0 2
+168,Ceiling_CrushStop,1024,tag
+169,Light_MaxNeighbor,1024,tag
+170,Light_ChangeToValue,1024,tag 35
+171,Light_ChangeToValue,1024,tag 255
+172,Light_StrobeDoom,1024,tag 5 35
+173,Light_MinNeighbor,1024,tag
+174,Teleport,9216,0 tag
+175,Door_CloseWaitOpen,1024,tag 16 240
+176,Floor_RaiseByTexture,1536,tag 8
+177,Floor_LowerToLowestTxTy,1536,tag 8
+178,Floor_RaiseByValueTimes8,1536,tag 8 64
+179,Floor_RaiseByValueTxTy,1536,tag 8 24
+180,Floor_RaiseByValue,1536,tag 8 24
+181,Plat_PerpetualRaiseLip,1536,tag 8 105 0
+182,Plat_Stop,1536,tag
+183,Ceiling_CrushAndRaiseDist,1536,tag 8 16 10
+184,Ceiling_CrushAndRaiseDist,1536,tag 8 8 10
+185,Ceiling_CrushAndRaiseSilentDist,1536,tag 8 8 10
+186,FloorAndCeiling_LowerRaise,1536,tag 8 8 1998
+187,Ceiling_LowerAndCrush,1536,tag 8 0 2
+188,Ceiling_CrushStop,1536,tag
+189,Floor_TransferTrigger,1024,tag
+190,Floor_TransferTrigger,1536,tag
+191,Floor_Donut,1536,tag 4 4
+192,Light_MaxNeighbor,1536,tag
+193,Light_StrobeDoom,1536,tag 5 35
+194,Light_MinNeighbor,1536,tag
+195,Teleport,9728,0 tag
+196,Door_CloseWaitOpen,1536,tag 16 240
+197,Exit_Normal,3072,0
+198,Exit_Secret,3072,0
+199,Ceiling_LowerToLowest,0,tag 8
+200,Ceiling_LowerToHighestFloor,0,tag 8
+201,Ceiling_LowerToLowest,512,tag 8
+202,Ceiling_LowerToHighestFloor,512,tag 8
+203,Ceiling_LowerToLowest,1024,tag 8
+204,Ceiling_LowerToHighestFloor,1024,tag 8
+205,Ceiling_LowerToLowest,1536,tag 8
+206,Ceiling_LowerToHighestFloor,1536,tag 8
+207,Teleport_NoFog,8192,0 0 tag 1
+208,Teleport_NoFog,8704,0 0 tag 1
+209,Teleport_NoFog,9216,0 0 tag 1
+210,Teleport_NoFog,9728,0 0 tag 1
+211,Plat_ToggleCeiling,1536,tag
+212,Plat_ToggleCeiling,512,tag
+213,Transfer_FloorLight,0,tag
+214,Scroll_Ceiling,0,tag 6 0 0 0
+215,Scroll_Floor,0,tag 6 0 0 0
+216,Scroll_Floor,0,tag 6 1 0 0
+217,Scroll_Floor,0,tag 6 2 0 0
+218,Scroll_Texture_Model,0,218 2
+219,Floor_LowerToNearest,0,tag 8
+220,Floor_LowerToNearest,512,tag 8
+221,Floor_LowerToNearest,1024,tag 8
+222,Floor_LowerToNearest,1536,tag 8
+223,Sector_SetFriction,0,tag 0
+224,Sector_SetWind,0,tag 0 0 1
+225,Sector_SetCurrent,0,tag 0 0 1
+226,PointPush_SetForce,0,tag 0 0 1
+227,Elevator_RaiseToNearest,0,tag 32
+228,Elevator_RaiseToNearest,512,tag 32
+229,Elevator_RaiseToNearest,1024,tag 32
+230,Elevator_RaiseToNearest,1536,tag 32
+231,Elevator_LowerToNearest,0,tag 32
+232,Elevator_LowerToNearest,512,tag 32
+233,Elevator_LowerToNearest,1024,tag 32
+234,Elevator_LowerToNearest,1536,tag 32
+235,Elevator_MoveToFloor,0,tag 32
+236,Elevator_MoveToFloor,512,tag 32
+237,Elevator_MoveToFloor,1024,tag 32
+238,Elevator_MoveToFloor,1536,tag 32
+239,Floor_TransferNumeric,0,tag
+240,Floor_TransferNumeric,512,tag
+241,Floor_TransferNumeric,1024,tag
+242,Transfer_Heights,0,tag
+243,Teleport_Line,8192,tag tag 0
+244,Teleport_Line,8704,tag tag 0
+245,Scroll_Ceiling,0,tag 5 0 0 0
+246,Scroll_Floor,0,tag 5 0 0 0
+247,Scroll_Floor,0,tag 5 1 0 0
+248,Scroll_Floor,0,tag 5 2 0 0
+249,Scroll_Texture_Model,0,249 1
+250,Scroll_Ceiling,0,tag 4 0 0 0
+251,Scroll_Floor,0,tag 4 0 0 0
+252,Scroll_Floor,0,tag 4 1 0 0
+253,Scroll_Floor,0,tag 4 2 0 0
+254,Scroll_Texture_Model,0,254 0
+255,Scroll_Texture_Offsets,0,
+256,Stairs_BuildUpDoom,512,tag 2 8 0 0
+257,Stairs_BuildUpDoom,512,tag 32 16 0 0
+258,Stairs_BuildUpDoom,1536,tag 2 8 0 0
+259,Stairs_BuildUpDoom,1536,tag 32 16 0 0
+260,TranslucentLine,0,260 168
+261,Transfer_CeilingLight,0,tag
+262,Teleport_Line,8192,tag tag 1
+263,Teleport_Line,8704,tag tag 1
+264,Teleport_Line,2048,tag tag 1
+265,Teleport_Line,2560,tag tag 1
+266,Teleport_Line,2048,tag tag 0
+267,Teleport_Line,2560,tag tag 0
+268,Teleport_NoFog,2048,0 0 tag 1
+269,Teleport_NoFog,2560,0 0 tag 1
+270,FS_Execute,512,tag
+271,Static_Init,0,tag 255 0
+272,Static_Init,0,tag 255 1
+273,FS_Execute,512,tag 1
+274,FS_Execute,0,tag
+275,FS_Execute,0,tag 1
+276,FS_Execute,1536,tag
+277,FS_Execute,1024,tag
+278,FS_Execute,3584,tag
+279,FS_Execute,3072,tag
+280,Transfer_Heights,0,tag 12
+281,Sector_Set3DFloor,0,tag 1 0 255
+282,Static_Init,0,tag 1
+284,TranslucentLine,0,284 128 0
+285,TranslucentLine,0,285 192 0
+286,TranslucentLine,0,286 48 0
+287,TranslucentLine,0,287 128 1
+288,TranslucentLine,0,288 255 0
+289,Sector_Set3DFloor,0,tag 1 1 255
+300,Sector_Set3DFloor,0,tag 1 1 127
+301,Sector_Set3DFloor,0,tag 2 2 127
+302,Sector_Set3DFloor,0,tag 3 6 127
+303,Sector_Set3DFloor,0,tag 3
+304,Sector_Set3DFloor,0,tag 2 2 255
+305,Sector_Set3DFloor,0,tag 3 2
+306,Sector_Set3DFloor,0,tag 1
+332,Sector_Set3DFloor,0,tag 4
+333,Static_Init,0,tag 0
+334,Static_Init,0,tag 1
+335,Static_Init,0,tag 2
+336,Line_Mirror,0,
+337,Line_Horizon,0,
+338,Floor_Waggle,0,tag 24 32 0 0
+339,Floor_Waggle,0,tag 12 32 0 0
+340,Plane_Align,0,1 0
+341,Plane_Align,0,0 1
+342,Plane_Align,0,1 1
+343,Plane_Align,0,2 0
+344,Plane_Align,0,0 2
+345,Plane_Align,0,2 2
+346,Plane_Align,0,2 1
+347,Plane_Align,0,1 2
+348,Autosave,0,
+349,Autosave,1024,
+350,Transfer_Heights,0,tag 2
+351,Transfer_Heights,0,tag 6
+352,Sector_CopyScroller,0,tag 1
+353,Sector_CopyScroller,0,tag 2
+354,Sector_CopyScroller,0,tag 6
+400,Sector_Set3DFloor,0,tag 1 0 255
+401,Sector_Set3DFloor,0,tag 1 16 255
+402,Sector_Set3DFloor,0,tag 1 32 255
+403,Sector_Set3DFloor,0,tag 2 2 255
+404,Sector_Set3DFloor,0,tag 2 2 204
+405,Sector_Set3DFloor,0,tag 2 2 153
+406,Sector_Set3DFloor,0,tag 2 2 102
+407,Sector_Set3DFloor,0,tag 2 2 51
+408,Sector_Set3DFloor,0,tag 2 2
+409,TranslucentLine,0,409 204
+410,TranslucentLine,0,410 153
+411,TranslucentLine,0,411 101
+412,TranslucentLine,0,412 50
+413,Sector_Set3DFloor,0,tag 1 8 255
+414,Sector_Set3DFloor,0,tag 1 8 204
+415,Sector_Set3DFloor,0,tag 1 8 153
+416,Sector_Set3DFloor,0,tag 1 8 102
+417,Sector_Set3DFloor,0,tag 1 8 51
+422,Scroll_Texture_Right,0,64
+423,Scroll_Texture_Up,0,64
+424,Scroll_Texture_Down,0,64
+425,Scroll_Texture_Both,0,0 64 0 0 64
+426,Scroll_Texture_Both,0,0 64 0 64 0
+427,Scroll_Texture_Both,0,0 0 64 0 64
+428,Scroll_Texture_Both,0,0 0 64 64 0
+434,Floor_RaiseByValue,1024,tag 8 2
+435,Floor_RaiseByValue,1536,tag 8 2
+436,Floor_RaiseByValue,0,tag 8 2
+437,Floor_RaiseByValue,512,tag 8 2
+438,Floor_RaiseByValue,3072,tag 8 2
+439,Floor_RaiseByValue,3584,tag 8 2

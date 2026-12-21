@@ -1,0 +1,25 @@
+name: Engine data
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/engine-data.yml
+      - scripts/extract_engine_data.py
+      - src/doomgen/engine/**
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: compare with the sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Check that the engine data is up to date
+        run: uv run --frozen --python 3.12 python scripts/extract_engine_data.py --check

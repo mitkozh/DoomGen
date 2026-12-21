@@ -1,0 +1,294 @@
+engine,name,number,parameters
+zdoom,Polyobj_StartLine,1,arg0 arg1 arg2 arg3
+zdoom,Polyobj_RotateLeft,2,po speed angle
+zdoom,Polyobj_RotateRight,3,po speed angle
+zdoom,Polyobj_Move,4,po speed angle distance
+zdoom,Polyobj_ExplicitLine,5,arg0 arg1 arg2 arg3 arg4
+zdoom,Polyobj_MoveTimes8,6,po speed angle distance
+zdoom,Polyobj_DoorSwing,7,po speed angle delay
+zdoom,Polyobj_DoorSlide,8,po speed angle distance delay
+zdoom,Line_Horizon,9,
+zdoom,Door_Close,10,tag speed lighttag
+zdoom,Door_Open,11,tag speed lighttag
+zdoom,Door_Raise,12,tag speed delay lighttag
+zdoom,Door_LockedRaise,13,tag speed delay lock lighttag
+zdoom,Door_Animated,14,tag speed delay lock
+zdoom,Autosave,15,
+zdoom,Transfer_WallLight,16,arg0 arg1
+zdoom,Thing_Raise,17,tid
+zdoom,StartConversation,18,tid facetalker
+zdoom,Thing_Stop,19,tid
+zdoom,Floor_LowerByValue,20,tag speed height
+zdoom,Floor_LowerToLowest,21,tag speed
+zdoom,Floor_LowerToNearest,22,tag speed
+zdoom,Floor_RaiseByValue,23,tag speed height
+zdoom,Floor_RaiseToHighest,24,tag speed
+zdoom,Floor_RaiseToNearest,25,tag speed
+zdoom,Stairs_BuildDown,26,tag speed height delay reset
+zdoom,Stairs_BuildUp,27,tag speed height delay reset
+zdoom,Floor_RaiseAndCrush,28,tag speed crush crushmode
+zdoom,Pillar_Build,29,tag speed height
+zdoom,Pillar_Open,30,tag speed f_height c_height
+zdoom,Stairs_BuildDownSync,31,tag speed height reset
+zdoom,Stairs_BuildUpSync,32,tag speed height reset
+zdoom,ForceField,33,
+zdoom,ClearForceField,34,tag
+zdoom,Floor_RaiseByValueTimes8,35,tag speed height
+zdoom,Floor_LowerByValueTimes8,36,tag speed height
+zdoom,Floor_MoveToValue,37,tag speed height negative
+zdoom,Ceiling_Waggle,38,tag amplitude frequency delay time
+zdoom,Teleport_ZombieChanger,39,tid sectortag
+zdoom,Ceiling_LowerByValue,40,tag speed height
+zdoom,Ceiling_RaiseByValue,41,tag speed height
+zdoom,Ceiling_CrushAndRaise,42,tag speed crush crushtype
+zdoom,Ceiling_LowerAndCrush,43,tag speed crush crushtype
+zdoom,Ceiling_CrushStop,44,tag
+zdoom,Ceiling_CrushRaiseAndStay,45,tag speed crush crushtype
+zdoom,Floor_CrushStop,46,tag
+zdoom,Ceiling_MoveToValue,47,tag speed height negative
+zdoom,Sector_Attach3dMidtex,48,arg0 arg1 arg2
+zdoom,GlassBreak,49,bnojunk
+zdoom,ExtraFloor_LightOnly,50,arg0 arg1
+zdoom,Sector_SetLink,51,controltag linktag floor_ceiling movetype
+zdoom,Scroll_Wall,52,id x y side flags
+zdoom,Line_SetTextureOffset,53,id x y side flags
+zdoom,Sector_ChangeFlags,54,tag set clear
+zdoom,Line_SetBlocking,55,id setflags clearflags
+zdoom,Line_SetTextureScale,56,id x y side flags
+zdoom,Sector_SetPortal,57,tag kind plane mark alpha
+zdoom,Sector_CopyScroller,58,tag arg1
+zdoom,Polyobj_OR_MoveToSpot,59,po speed tid
+zdoom,Plat_PerpetualRaise,60,tag speed delay
+zdoom,Plat_Stop,61,tag
+zdoom,Plat_DownWaitUpStay,62,tag speed delay
+zdoom,Plat_DownByValue,63,tag speed delay height
+zdoom,Plat_UpWaitDownStay,64,tag speed delay
+zdoom,Plat_UpByValue,65,tag speed delay height
+zdoom,Floor_LowerInstant,66,tag unused height
+zdoom,Floor_RaiseInstant,67,tag unused height
+zdoom,Floor_MoveToValueTimes8,68,tag speed height negative
+zdoom,Ceiling_MoveToValueTimes8,69,tag speed height negative
+zdoom,Teleport,70,tid sectortag bnosourcefog
+zdoom,Teleport_NoFog,71,tid useang sectortag keepheight
+zdoom,ThrustThing,72,angle force nolimit tid
+zdoom,DamageThing,73,damage mod
+zdoom,Teleport_NewMap,74,map position keepfacing
+zdoom,Teleport_EndGame,75,
+zdoom,TeleportOther,76,other_tid dest_tid fog
+zdoom,TeleportGroup,77,group_tid source_tid dest_tid move_source fog
+zdoom,TeleportInSector,78,tag source_tid dest_tid bfog group_tid
+zdoom,Thing_SetConversation,79,tid dlg_id
+zdoom,ACS_Execute,80,script map s_arg1 s_arg2 s_arg3
+zdoom,ACS_Suspend,81,script map
+zdoom,ACS_Terminate,82,script map
+zdoom,ACS_LockedExecute,83,script map s_arg1 s_arg2 lock
+zdoom,ACS_ExecuteWithResult,84,script s_arg1 s_arg2 s_arg3 s_arg4
+zdoom,ACS_LockedExecuteDoor,85,script map s_arg1 s_arg2 lock
+zdoom,Polyobj_MoveToSpot,86,po speed tid
+zdoom,Polyobj_Stop,87,po
+zdoom,Polyobj_MoveTo,88,po speed x y
+zdoom,Polyobj_OR_MoveTo,89,po speed x y
+zdoom,Polyobj_OR_RotateLeft,90,po speed angle
+zdoom,Polyobj_OR_RotateRight,91,po speed angle
+zdoom,Polyobj_OR_Move,92,po speed angle distance
+zdoom,Polyobj_OR_MoveTimes8,93,po speed angle distance
+zdoom,Pillar_BuildAndCrush,94,tag speed height crush crushtype
+zdoom,FloorAndCeiling_LowerByValue,95,tag speed height
+zdoom,FloorAndCeiling_RaiseByValue,96,tag speed height
+zdoom,Ceiling_LowerAndCrushDist,97,tag speed crush dist crushtype
+zdoom,Sector_SetTranslucent,98,tag plane amount type
+zdoom,Floor_RaiseAndCrushDoom,99,tag speed crush crushmode
+zdoom,Scroll_Texture_Left,100,arg0 arg1
+zdoom,Scroll_Texture_Right,101,arg0 arg1
+zdoom,Scroll_Texture_Up,102,arg0 arg1
+zdoom,Scroll_Texture_Down,103,arg0 arg1
+zdoom,Ceiling_CrushAndRaiseSilentDist,104,tag dist upspeed damage crushtype
+zdoom,Light_ForceLightning,109,mode
+zdoom,Light_RaiseByValue,110,tag value
+zdoom,Light_LowerByValue,111,tag value
+zdoom,Light_ChangeToValue,112,tag value
+zdoom,Light_Fade,113,tag value tics
+zdoom,Light_Glow,114,tag upper lower tics
+zdoom,Light_Flicker,115,tag upper lower
+zdoom,Light_Strobe,116,tag upper lower u_tics l_tics
+zdoom,Light_Stop,117,tag
+zdoom,Plane_Copy,118,arg0 arg1 arg2 arg3 arg4
+zdoom,Thing_Damage,119,tid amount mod
+zdoom,Radius_Quake,120,intensity duration damrad tremrad tid
+zdoom,Line_SetIdentification,121,arg0 arg1 arg2 arg3 arg4
+zdoom,Thing_Move,125,arg0 arg1 arg2
+zdoom,Thing_SetSpecial,127,arg0 arg1 arg2 arg3 arg4
+zdoom,ThrustThingZ,128,arg0 arg1 arg2 arg3
+zdoom,UsePuzzleItem,129,item script arg2 arg3 arg4
+zdoom,Thing_Activate,130,tid
+zdoom,Thing_Deactivate,131,tid
+zdoom,Thing_Remove,132,tid
+zdoom,Thing_Destroy,133,tid extreme tag
+zdoom,Thing_Projectile,134,tid type angle speed vspeed
+zdoom,Thing_Spawn,135,tid type angle newtid
+zdoom,Thing_ProjectileGravity,136,tid type angle speed vspeed
+zdoom,Thing_SpawnNoFog,137,tid type angle newtid
+zdoom,Floor_Waggle,138,tag amplitude frequency delay time
+zdoom,Thing_SpawnFacing,139,tid type nofog newtid
+zdoom,Sector_ChangeSound,140,tag sound
+zdoom,Teleport_NoStop,154,arg0 arg1 arg2
+zdoom,SetGlobalFogParameter,157,arg0 arg1
+zdoom,FS_Execute,158,tag arg1 arg2 arg3
+zdoom,Sector_SetPlaneReflection,159,arg0 arg1 arg2
+zdoom,Sector_Set3DFloor,160,tag arg1 arg2 arg3 arg4
+zdoom,Sector_SetContents,161,arg0 arg1 arg2
+zdoom,Ceiling_CrushAndRaiseDist,168,tag dist speed damage crushtype
+zdoom,Generic_Crusher2,169,tag dnspeed upspeed silent damage
+zdoom,Sector_SetCeilingScale2,170,tag x_factor y_factor
+zdoom,Sector_SetFloorScale2,171,tag x_factor y_factor
+zdoom,Plat_UpNearestWaitDownStay,172,tag speed delay
+zdoom,NoiseAlert,173,tid_of_target tid_of_emitter
+zdoom,SendToCommunicator,174,voc front_only identify nolog
+zdoom,Thing_ProjectileIntercept,175,tid type speed target newtid
+zdoom,Thing_ChangeTID,176,oldtid newtid
+zdoom,Thing_Hate,177,hater hatee group_xray
+zdoom,Thing_ProjectileAimed,178,tid type speed target newtid
+zdoom,ChangeSkill,179,arg0
+zdoom,Thing_SetTranslation,180,tid range
+zdoom,Plane_Align,181,arg0 arg1 arg2
+zdoom,Line_Mirror,182,
+zdoom,Line_AlignCeiling,183,lineid side
+zdoom,Line_AlignFloor,184,lineid side
+zdoom,Sector_SetRotation,185,tag floor_angle ceiling_angle
+zdoom,Sector_SetCeilingPanning,186,tag x_int x_frac y_int y_frac
+zdoom,Sector_SetFloorPanning,187,tag x_int x_frac y_int y_frac
+zdoom,Sector_SetCeilingScale,188,tag x_int x_frac y_int y_frac
+zdoom,Sector_SetFloorScale,189,tag x_int x_frac y_int y_frac
+zdoom,Static_Init,190,tag arg1 arg2 arg3
+zdoom,SetPlayerProperty,191,who value which
+zdoom,Ceiling_LowerToHighestFloor,192,tag speed
+zdoom,Ceiling_LowerInstant,193,tag unused height
+zdoom,Ceiling_RaiseInstant,194,tag unused height
+zdoom,Ceiling_CrushRaiseAndStayA,195,tag dnspeed upspeed damage crushtype
+zdoom,Ceiling_CrushAndRaiseA,196,tag dnspeed upspeed damage crushtype
+zdoom,Ceiling_CrushAndRaiseSilentA,197,tag dnspeed upspeed damage crushtype
+zdoom,Ceiling_RaiseByValueTimes8,198,tag speed height
+zdoom,Ceiling_LowerByValueTimes8,199,tag speed height
+zdoom,Generic_Floor,200,tag speed height target change_model_direct_crush
+zdoom,Generic_Ceiling,201,tag speed height target change_model_direct_crush
+zdoom,Generic_Door,202,tag speed kind delay lock
+zdoom,Generic_Lift,203,tag speed delay target height
+zdoom,Generic_Stairs,204,tag speed step dir_igntxt reset
+zdoom,Generic_Crusher,205,tag dnspeed upspeed silent damage
+zdoom,Plat_DownWaitUpStayLip,206,tag speed delay lip floor_sound
+zdoom,Plat_PerpetualRaiseLip,207,tag speed delay lip
+zdoom,TranslucentLine,208,id amount type
+zdoom,Transfer_Heights,209,tag arg1
+zdoom,Transfer_FloorLight,210,tag
+zdoom,Transfer_CeilingLight,211,tag
+zdoom,Sector_SetColor,212,tag r g b desaturate
+zdoom,Sector_SetFade,213,tag r g b
+zdoom,Sector_SetDamage,214,tag amount mod interval leaky
+zdoom,Teleport_Line,215,thisid destid reversed
+zdoom,Sector_SetGravity,216,tag intpart fracpart
+zdoom,Stairs_BuildUpDoom,217,tag speed height delay reset
+zdoom,Sector_SetWind,218,tag amount angle arg3
+zdoom,Sector_SetFriction,219,tag amount
+zdoom,Sector_SetCurrent,220,tag amount angle arg3
+zdoom,Scroll_Texture_Both,221,id left right up down
+zdoom,Scroll_Texture_Model,222,arg0 arg1
+zdoom,Scroll_Floor,223,tag x_move y_move s_c arg4
+zdoom,Scroll_Ceiling,224,tag x_move y_move arg3 arg4
+zdoom,Scroll_Texture_Offsets,225,arg0
+zdoom,ACS_ExecuteAlways,226,script map s_arg1 s_arg2 s_arg3
+zdoom,PointPush_SetForce,227,tag arg1 arg2 arg3
+zdoom,Plat_RaiseAndStayTx0,228,tag speed lockout
+zdoom,Thing_SetGoal,229,tid goal delay chasegoal
+zdoom,Plat_UpByValueStayTx,230,tag speed height
+zdoom,Plat_ToggleCeiling,231,tag
+zdoom,Light_StrobeDoom,232,tag u_tics l_tics
+zdoom,Light_MinNeighbor,233,tag
+zdoom,Light_MaxNeighbor,234,tag
+zdoom,Floor_TransferTrigger,235,tag
+zdoom,Floor_TransferNumeric,236,tag
+zdoom,ChangeCamera,237,tid who revert
+zdoom,Floor_RaiseToLowestCeiling,238,tag speed
+zdoom,Floor_RaiseByValueTxTy,239,tag speed height
+zdoom,Floor_RaiseByTexture,240,tag speed
+zdoom,Floor_LowerToLowestTxTy,241,tag speed
+zdoom,Floor_LowerToHighest,242,tag speed adjust hereticlower
+zdoom,Exit_Normal,243,position
+zdoom,Exit_Secret,244,position
+zdoom,Elevator_RaiseToNearest,245,tag speed
+zdoom,Elevator_MoveToFloor,246,tag speed
+zdoom,Elevator_LowerToNearest,247,tag speed
+zdoom,HealThing,248,amount max
+zdoom,Door_CloseWaitOpen,249,tag speed delay lighttag
+zdoom,Floor_Donut,250,pillartag pillarspeed slimespeed
+zdoom,FloorAndCeiling_LowerRaise,251,tag fspeed cspeed boomemu
+zdoom,Ceiling_RaiseToNearest,252,tag speed
+zdoom,Ceiling_LowerToLowest,253,tag speed
+zdoom,Ceiling_LowerToFloor,254,tag speed
+zdoom,Ceiling_CrushRaiseAndStaySilA,255,tag dnspeed upspeed damage crushtype
+gzdoom,Thing_Raise,17,tid nocheck
+gzdoom,Floor_LowerByValue,20,tag speed height change
+gzdoom,Floor_LowerToLowest,21,tag speed change
+gzdoom,Floor_LowerToNearest,22,tag speed change
+gzdoom,Floor_RaiseByValue,23,tag speed height change crush
+gzdoom,Floor_RaiseToHighest,24,tag speed change crush arg4
+gzdoom,Floor_RaiseToNearest,25,tag speed change crush
+gzdoom,Floor_RaiseByValueTimes8,35,tag speed height change crush
+gzdoom,Floor_LowerByValueTimes8,36,tag speed height change
+gzdoom,Floor_MoveToValue,37,tag speed height negative change
+gzdoom,Ceiling_LowerByValue,40,tag speed height change crush
+gzdoom,Ceiling_RaiseByValue,41,tag speed height change
+gzdoom,Ceiling_CrushStop,44,tag remove
+gzdoom,Ceiling_MoveToValue,47,tag speed height negative change
+gzdoom,GlassBreak,49,bnojunk junkid
+gzdoom,Plat_Stop,61,tag remove
+gzdoom,Floor_LowerInstant,66,tag unused height change
+gzdoom,Floor_RaiseInstant,67,tag unused height change crush
+gzdoom,Floor_MoveToValueTimes8,68,tag speed height negative change
+gzdoom,Ceiling_MoveToValueTimes8,69,tag speed height negative change
+gzdoom,Door_WaitRaise,105,tag speed delay wait lighttag
+gzdoom,Door_WaitClose,106,tag speed wait lighttag arg4
+gzdoom,Line_SetPortalTarget,107,thisid destid
+gzdoom,Line_SetHealth,150,id health
+gzdoom,Sector_SetHealth,151,tag part health
+gzdoom,Line_SetPortal,156,arg0 arg1 arg2 arg3
+gzdoom,Ceiling_LowerToHighestFloor,192,tag speed change crush gap
+gzdoom,Ceiling_LowerInstant,193,tag unused height change crush
+gzdoom,Ceiling_RaiseInstant,194,tag unused height change
+gzdoom,Ceiling_RaiseByValueTimes8,198,tag speed height change
+gzdoom,Ceiling_LowerByValueTimes8,199,tag speed height change crush
+gzdoom,Scroll_Texture_Offsets,225,arg0 arg1 arg2 arg3
+gzdoom,Floor_RaiseToLowestCeiling,238,tag speed change crush arg4
+gzdoom,Floor_RaiseByTexture,240,tag speed change crush
+gzdoom,Ceiling_RaiseToNearest,252,tag speed change
+gzdoom,Ceiling_LowerToLowest,253,tag speed change crush
+gzdoom,Ceiling_LowerToFloor,254,tag speed change crush gap
+gzdoom,Floor_LowerToHighestEE,256,tag speed change
+gzdoom,Floor_RaiseToLowest,257,tag unused change
+gzdoom,Floor_LowerToLowestCeiling,258,tag speed change
+gzdoom,Floor_RaiseToCeiling,259,tag speed change crush gap
+gzdoom,Floor_ToCeilingInstant,260,tag change crush gap
+gzdoom,Floor_LowerByTexture,261,tag speed change
+gzdoom,Ceiling_RaiseToHighest,262,tag speed change
+gzdoom,Ceiling_ToHighestInstant,263,tag change crush
+gzdoom,Ceiling_LowerToNearest,264,tag speed change crush
+gzdoom,Ceiling_RaiseToLowest,265,tag speed change
+gzdoom,Ceiling_RaiseToHighestFloor,266,tag speed change
+gzdoom,Ceiling_ToFloorInstant,267,tag change crush gap
+gzdoom,Ceiling_RaiseByTexture,268,tag speed change
+gzdoom,Ceiling_LowerByTexture,269,tag speed change crush
+gzdoom,Stairs_BuildDownDoom,270,tag speed height delay reset
+gzdoom,Stairs_BuildUpDoomSync,271,tag speed height reset
+gzdoom,Stairs_BuildDownDoomSync,272,tag speed height reset
+gzdoom,Stairs_BuildUpDoomCrush,273,tag speed height delay reset
+gzdoom,Door_AnimatedClose,274,tag speed arg2 arg3
+gzdoom,Floor_Stop,275,tag
+gzdoom,Ceiling_Stop,276,tag
+gzdoom,Sector_SetFloorGlow,277,tag height r g b
+gzdoom,Sector_SetCeilingGlow,278,tag height r g b
+gzdoom,Floor_MoveToValueAndCrush,279,tag speed height crush crushmode
+gzdoom,Ceiling_MoveToValueAndCrush,280,tag speed height crush crushmode
+gzdoom,Line_SetAutomapFlags,281,id setflags clearflags
+gzdoom,Line_SetAutomapStyle,282,id style
+gzdoom,Polyobj_StopSound,283,po
+gzdoom,Generic_CrusherDist,284,tag dnspeed upspeed silent damage
+gzdoom,Line_QuickPortal,301,arg0

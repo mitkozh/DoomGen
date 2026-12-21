@@ -1,0 +1,5 @@
+ZDoom 2.8.1
+GZDoom 4.14.2
+Freedoom 0.13.0
+PrBoom+ 2.6.66
+Doom a77dfb96cb91780ca334d0d4cfd86957558007e0

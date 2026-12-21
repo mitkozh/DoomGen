@@ -1,0 +1,6 @@
+number,name,damage,ammo,is_fast,is_respawning
+1,baby,0.5,2,0,0
+2,easy,1,1,0,0
+3,normal,1,1,0,0
+4,hard,1,1,0,0
+5,nightmare,1,2,1,1
