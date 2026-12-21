@@ -10,6 +10,7 @@ from doomgen.storage.annotations import (
     Role,
 )
 from doomgen.storage.saving import FORMAT_VERSION, dump, from_json, to_json
+from doomgen.storage.schemas import json_schema
 from doomgen.storage.storable import Storable
 
 __all__ = [
@@ -17,6 +18,7 @@ __all__ = [
     "to_json",
     "dump",
     "from_json",
+    "json_schema",
     "FORMAT_VERSION",
     "InvalidValue",
     "AtLeast",
