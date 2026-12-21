@@ -24,8 +24,12 @@ from doomgen.engine.tables import (
     Skill,
     Texture,
 )
+from doomgen.engine.things import ThingCatalog, ThingFlags, ThingType
 
 __all__ = [
+    "ThingType",
+    "ThingCatalog",
+    "ThingFlags",
     "ActionType",
     "Actor",
     "LineType",
