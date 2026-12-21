@@ -1,6 +1,10 @@
 """Facts about the Doom engine, read from ZDoom and Freedoom, and names for them."""
 
+from doomgen.engine.actions import Action, Activation, Trigger
 from doomgen.engine.decorate import Actor
+from doomgen.engine.engines import Engine
+from doomgen.engine.locks import Lock
+from doomgen.engine.specials import LinedefFlags, SectorSpecial
 from doomgen.engine.tables import (
     ACTIONS,
     ACTIVATIONS,
@@ -27,9 +31,16 @@ from doomgen.engine.tables import (
 from doomgen.engine.things import ThingCatalog, ThingFlags, ThingType
 
 __all__ = [
+    "Action",
+    "Activation",
+    "Trigger",
+    "Engine",
+    "Lock",
     "ThingType",
     "ThingCatalog",
     "ThingFlags",
+    "LinedefFlags",
+    "SectorSpecial",
     "ActionType",
     "Actor",
     "LineType",
