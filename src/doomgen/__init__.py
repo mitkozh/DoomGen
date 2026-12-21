@@ -2,7 +2,11 @@
 
 __version__ = "0.2.0"
 
+from doomgen.engine.actions import Action, Activation, Trigger
+from doomgen.engine.engines import Engine
+from doomgen.engine.locks import Lock
 from doomgen.engine.names import actors, textures
+from doomgen.engine.specials import LinedefFlags, SectorSpecial
 from doomgen.engine.things import (
     BOSS_ENEMIES,
     EASY_ENEMIES,
@@ -17,8 +21,15 @@ from doomgen.storage import InvalidValue
 __all__ = [
     "textures",
     "actors",
+    "Action",
+    "Activation",
+    "Trigger",
+    "Lock",
+    "Engine",
     "ThingType",
     "ThingFlags",
+    "LinedefFlags",
+    "SectorSpecial",
     "EASY_ENEMIES",
     "MEDIUM_ENEMIES",
     "HARD_ENEMIES",
