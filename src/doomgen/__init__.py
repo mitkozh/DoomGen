@@ -17,6 +17,14 @@ from doomgen.engine.things import (
 )
 from doomgen.problems import MapBuildError, MapWarning, Problem
 from doomgen.scripts.acs import ScriptType, VariableScope
+from doomgen.shapes import (
+    as_polygon,
+    circle,
+    next_to,
+    rect,
+    regular_polygon,
+    ring,
+)
 from doomgen.storage import InvalidValue
 from doomgen.wad import BOOM, DOOM, HEXEN, UDMF, MapInfo, Resources, read_map
 
@@ -41,6 +49,12 @@ __all__ = [
     "MEDIUM_ENEMIES",
     "HARD_ENEMIES",
     "BOSS_ENEMIES",
+    "rect",
+    "next_to",
+    "circle",
+    "ring",
+    "regular_polygon",
+    "as_polygon",
     "DOOM",
     "BOOM",
     "HEXEN",
