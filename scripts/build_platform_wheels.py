@@ -21,26 +21,16 @@ SRC = ROOT / "src" / "doomgen"
 BIN = SRC / "bin"
 DIST = ROOT / "dist"
 
-TARGETS: dict[str, dict[str, tuple[str, ...]]] = {
-    "win32": {
-        "zdbsp": ("zdbsp-windows.exe", "zdbsp.html", "zdbsp-1.19-src.zip"),
-    },
-    "win_amd64": {
-        "zdbsp": ("zdbsp-windows.exe", "zdbsp.html", "zdbsp-1.19-src.zip"),
-    },
-    "win_arm64": {
-        "zdbsp": ("zdbsp-windows.exe", "zdbsp.html", "zdbsp-1.19-src.zip"),
-    },
-    "manylinux_2_28_x86_64": {
-        "zdbsp": ("zdbsp-linux", "zdbsp.html", "zdbsp-1.19-src.zip"),
-    },
-    "manylinux_2_28_aarch64": {
-        "zdbsp": ("zdbsp-linux-arm64", "zdbsp.html", "zdbsp-1.19-src.zip"),
-    },
-    "macosx_11_0_universal2": {
-        "zdbsp": ("zdbsp-macos", "zdbsp.html", "zdbsp-1.19-src.zip"),
-    },
+TARGETS = {
+    "win32": "zdbsp-windows.exe",
+    "win_amd64": "zdbsp-windows.exe",
+    "win_arm64": "zdbsp-windows.exe",
+    "manylinux_2_28_x86_64": "zdbsp-linux",
+    "manylinux_2_28_aarch64": "zdbsp-linux-arm64",
+    "macosx_11_0_universal2": "zdbsp-macos",
 }
+"""ZDBSP binary for each platform tag."""
+ZDBSP_DOCS = ("zdbsp.html", "zdbsp-1.19-src.zip")
 
 _MACHO_CPUS = {
     7: "x86",
@@ -50,14 +40,8 @@ _MACHO_CPUS = {
 }
 
 
-def _select_files(tool: str, patterns: tuple[str, ...]) -> list[Path]:
-    selected: set[Path] = set()
-    for pattern in patterns:
-        matches = sorted((BIN / tool).glob(pattern))
-        if not matches:
-            raise SystemExit(f"no files match {tool}/{pattern}")
-        selected.update(matches)
-    return sorted(selected)
+def _select_files(platform_tag: str) -> list[Path]:
+    return [BIN / "zdbsp" / name for name in (TARGETS[platform_tag], *ZDBSP_DOCS)]
 
 
 def _macho_arches(path: Path) -> set[str]:
@@ -97,15 +81,17 @@ def _macho_arches(path: Path) -> set[str]:
     return arches
 
 
-def _validate_target(platform_tag: str, target: dict[str, tuple[str, ...]]) -> None:
+def _validate_target(platform_tag: str) -> None:
+    if missing := [path for path in _select_files(platform_tag) if not path.is_file()]:
+        raise SystemExit(f"files are missing: {missing}")
     if platform_tag != "macosx_11_0_universal2":
         return
 
-    filename = next(name for name in target["zdbsp"] if name.startswith("zdbsp-macos"))
-    arches = _macho_arches(BIN / "zdbsp" / filename)
+    binary = TARGETS[platform_tag]
+    arches = _macho_arches(BIN / "zdbsp" / binary)
     if arches != {"x86_64", "arm64"}:
         raise SystemExit(
-            f"zdbsp/{filename} must be a universal2 binary, "
+            f"{binary} must be a universal2 binary, "
             f"found: {sorted(arches) or 'unknown'}"
         )
 
@@ -122,10 +108,9 @@ def _copy_project(project_dir: Path, platform_tag: str) -> None:
         ignore=shutil.ignore_patterns("bin", "__pycache__"),
     )
 
-    target = TARGETS[platform_tag]
     destination = project_dir / "src" / "doomgen" / "bin" / "zdbsp"
     destination.mkdir(parents=True, exist_ok=True)
-    for source in _select_files("zdbsp", target["zdbsp"]):
+    for source in _select_files(platform_tag):
         shutil.copy2(source, destination / source.name)
 
 
@@ -164,8 +149,7 @@ def _validate_wheel(wheel: Path, platform_tag: str) -> None:
             raise SystemExit(f"{wheel.name} has the wrong wheel tag")
 
         expected = {
-            f"doomgen/bin/zdbsp/{path.name}"
-            for path in _select_files("zdbsp", TARGETS[platform_tag]["zdbsp"])
+            f"doomgen/bin/zdbsp/{path.name}" for path in _select_files(platform_tag)
         }
         actual = {name for name in names if name.startswith("doomgen/bin/")}
         if actual != expected:
@@ -186,7 +170,7 @@ def main() -> int:
 
     selected = args.target or sorted(TARGETS)
     for platform_tag in selected:
-        _validate_target(platform_tag, TARGETS[platform_tag])
+        _validate_target(platform_tag)
         with tempfile.TemporaryDirectory(prefix="doomgen-wheel-") as temp_dir:
             project_dir = Path(temp_dir)
             _copy_project(project_dir, platform_tag)
