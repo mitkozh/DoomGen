@@ -2,6 +2,12 @@
 
 __version__ = "0.2.0"
 
+from doomgen.algorithms import (
+    DiamondSquare,
+    PerlinNoise,
+    SimplexNoise,
+    WorleyNoise,
+)
 from doomgen.engine.actions import Action, Activation, Trigger
 from doomgen.engine.engines import Engine
 from doomgen.engine.locks import Lock
@@ -49,6 +55,10 @@ __all__ = [
     "MEDIUM_ENEMIES",
     "HARD_ENEMIES",
     "BOSS_ENEMIES",
+    "DiamondSquare",
+    "PerlinNoise",
+    "SimplexNoise",
+    "WorleyNoise",
     "rect",
     "next_to",
     "circle",
