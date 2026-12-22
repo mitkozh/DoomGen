@@ -17,7 +17,7 @@ from doomgen.engine.things import (
 )
 from doomgen.problems import MapBuildError, MapWarning, Problem
 from doomgen.storage import InvalidValue
-from doomgen.wad import MapInfo, Resources
+from doomgen.wad import BOOM, DOOM, HEXEN, MapInfo, Resources
 
 __all__ = [
     "textures",
@@ -37,6 +37,9 @@ __all__ = [
     "MEDIUM_ENEMIES",
     "HARD_ENEMIES",
     "BOSS_ENEMIES",
+    "DOOM",
+    "BOOM",
+    "HEXEN",
     "Problem",
     "MapBuildError",
     "InvalidValue",
