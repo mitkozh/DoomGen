@@ -17,10 +17,13 @@ from doomgen.engine.things import (
 )
 from doomgen.problems import MapBuildError, MapWarning, Problem
 from doomgen.storage import InvalidValue
+from doomgen.wad import MapInfo, Resources
 
 __all__ = [
     "textures",
     "actors",
+    "Resources",
+    "MapInfo",
     "Action",
     "Activation",
     "Trigger",
