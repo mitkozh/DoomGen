@@ -3,9 +3,18 @@
 __version__ = "0.2.0"
 
 from doomgen.algorithms import (
+    AldousBroder,
     DiamondSquare,
+    GrowingTree,
+    HuntAndKill,
+    Kruskal,
+    MinimumSpanningTree,
     PerlinNoise,
+    Prim,
+    RecursiveBacktracker,
+    RecursiveDivision,
     SimplexNoise,
+    Wilson,
     WorleyNoise,
 )
 from doomgen.engine.actions import Action, Activation, Trigger
@@ -55,9 +64,18 @@ __all__ = [
     "MEDIUM_ENEMIES",
     "HARD_ENEMIES",
     "BOSS_ENEMIES",
+    "AldousBroder",
     "DiamondSquare",
+    "GrowingTree",
+    "HuntAndKill",
+    "Kruskal",
+    "MinimumSpanningTree",
     "PerlinNoise",
+    "Prim",
+    "RecursiveBacktracker",
+    "RecursiveDivision",
     "SimplexNoise",
+    "Wilson",
     "WorleyNoise",
     "rect",
     "next_to",
