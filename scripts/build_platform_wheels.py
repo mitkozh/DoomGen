@@ -30,7 +30,7 @@ TARGETS = {
     "macosx_11_0_universal2": "zdbsp-macos",
 }
 """ZDBSP binary for each platform tag."""
-ZDBSP_DOCS = ("zdbsp.html", "zdbsp-1.19-src.zip")
+ZDBSP_DOCS = ("zdbsp.html", "zdbsp-1.19-src.zip", "build.py")
 
 _MACHO_CPUS = {
     7: "x86",
