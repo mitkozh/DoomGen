@@ -1,7 +1,7 @@
 """Map data, resources and the files they are written to."""
 
 from doomgen.wad.file import InvalidWad, WadFile, validate_wad
-from doomgen.wad.formats import BOOM, DOOM, HEXEN, MapFormat
+from doomgen.wad.formats import BOOM, DOOM, HEXEN, UDMF, MapFormat
 from doomgen.wad.info import MapInfo
 from doomgen.wad.mapdata import DoomMapData
 from doomgen.wad.resources import Resources
@@ -12,6 +12,7 @@ __all__ = [
     "DOOM",
     "BOOM",
     "HEXEN",
+    "UDMF",
     "Resources",
     "MapInfo",
     "WadFile",

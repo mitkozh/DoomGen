@@ -17,7 +17,7 @@ from doomgen.engine.things import (
 )
 from doomgen.problems import MapBuildError, MapWarning, Problem
 from doomgen.storage import InvalidValue
-from doomgen.wad import BOOM, DOOM, HEXEN, MapInfo, Resources
+from doomgen.wad import BOOM, DOOM, HEXEN, UDMF, MapInfo, Resources
 
 __all__ = [
     "textures",
@@ -40,6 +40,7 @@ __all__ = [
     "DOOM",
     "BOOM",
     "HEXEN",
+    "UDMF",
     "Problem",
     "MapBuildError",
     "InvalidValue",
