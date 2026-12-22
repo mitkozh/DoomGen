@@ -28,6 +28,7 @@ from doomgen.algorithms.sampling import (
     Sampling,
     UniformRandom,
 )
+from doomgen.algorithms.sequences import MarkovChain
 
 __all__ = [
     "SpanningTree",
@@ -55,4 +56,5 @@ __all__ = [
     "SimplexNoise",
     "WorleyNoise",
     "DiamondSquare",
+    "MarkovChain",
 ]
