@@ -19,6 +19,15 @@ from doomgen.algorithms.noise import (
     SimplexNoise,
     WorleyNoise,
 )
+from doomgen.algorithms.partitions import BSP, Grid, Partition, RandomRooms
+from doomgen.algorithms.sampling import (
+    DartThrowing,
+    Halton,
+    LloydRelaxation,
+    PoissonDisk,
+    Sampling,
+    UniformRandom,
+)
 
 __all__ = [
     "SpanningTree",
@@ -31,6 +40,16 @@ __all__ = [
     "AldousBroder",
     "RecursiveDivision",
     "MinimumSpanningTree",
+    "Partition",
+    "BSP",
+    "Grid",
+    "RandomRooms",
+    "Sampling",
+    "UniformRandom",
+    "DartThrowing",
+    "PoissonDisk",
+    "LloydRelaxation",
+    "Halton",
     "Noise",
     "PerlinNoise",
     "SimplexNoise",
