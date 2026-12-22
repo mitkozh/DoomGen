@@ -16,6 +16,7 @@ from doomgen.engine.things import (
     ThingType,
 )
 from doomgen.problems import MapBuildError, MapWarning, Problem
+from doomgen.scripts.acs import ScriptType, VariableScope
 from doomgen.storage import InvalidValue
 from doomgen.wad import BOOM, DOOM, HEXEN, UDMF, MapInfo, Resources, read_map
 
@@ -25,6 +26,8 @@ __all__ = [
     "actors",
     "Resources",
     "MapInfo",
+    "ScriptType",
+    "VariableScope",
     "Action",
     "Activation",
     "Trigger",
