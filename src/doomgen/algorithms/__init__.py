@@ -28,6 +28,7 @@ from doomgen.algorithms.sampling import (
     Sampling,
     UniformRandom,
 )
+from doomgen.algorithms.search import Elite, evolve, map_elites
 from doomgen.algorithms.sequences import MarkovChain
 
 __all__ = [
@@ -57,4 +58,7 @@ __all__ = [
     "WorleyNoise",
     "DiamondSquare",
     "MarkovChain",
+    "Elite",
+    "evolve",
+    "map_elites",
 ]
