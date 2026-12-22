@@ -25,6 +25,8 @@ from doomgen.algorithms import (
     UniformRandom,
     Wilson,
     WorleyNoise,
+    evolve,
+    map_elites,
 )
 from doomgen.engine.actions import Action, Activation, Trigger
 from doomgen.engine.engines import Engine
@@ -95,6 +97,8 @@ __all__ = [
     "UniformRandom",
     "Wilson",
     "WorleyNoise",
+    "evolve",
+    "map_elites",
     "rect",
     "next_to",
     "circle",
