@@ -50,6 +50,34 @@ jobs:
       - name: Run tests
         run: uv run pytest tests -n auto
 
+  acc:
+    name: pytest with ACC
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen --group dev
+
+      - name: Cache ACC
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/doomgen/tools/acc
+          key: acc-${{ hashFiles('src/doomgen/tools/acc.py') }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install ACC
+        run: uv run python -m doomgen.tools install acc
+
+      - name: Run tests
+        run: uv run pytest tests -n auto
+
   lint:
     name: ruff
     runs-on: ubuntu-latest
