@@ -28,6 +28,7 @@ from doomgen.algorithms import (
     evolve,
     map_elites,
 )
+from doomgen.construction.areas import Damage, Style
 from doomgen.engine.actions import Action, Activation, Trigger
 from doomgen.engine.engines import Engine
 from doomgen.engine.locks import Lock
@@ -69,6 +70,8 @@ __all__ = [
     "actors",
     "Resources",
     "MapInfo",
+    "Style",
+    "Damage",
     "ScriptType",
     "VariableScope",
     "Action",
