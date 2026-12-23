@@ -41,6 +41,7 @@ from doomgen.engine.things import (
     ThingFlags,
     ThingType,
 )
+from doomgen.geometry.styles import CutCorners, Exact, Voronoi
 from doomgen.problems import MapBuildError, MapWarning, Problem
 from doomgen.scripts.acs import ScriptType, VariableScope
 from doomgen.shapes import (
@@ -75,6 +76,9 @@ __all__ = [
     "MEDIUM_ENEMIES",
     "HARD_ENEMIES",
     "BOSS_ENEMIES",
+    "Exact",
+    "CutCorners",
+    "Voronoi",
     "BSP",
     "AldousBroder",
     "DartThrowing",
