@@ -41,6 +41,14 @@ from doomgen.engine.things import (
     ThingFlags,
     ThingType,
 )
+from doomgen.geometry.carved_styles import (
+    CellularAutomaton,
+    DiffusionLimitedAggregation,
+    DrunkardsWalk,
+    LSystem,
+    MidpointDisplacement,
+    NoiseThreshold,
+)
 from doomgen.geometry.styles import CutCorners, Exact, Voronoi
 from doomgen.problems import MapBuildError, MapWarning, Problem
 from doomgen.scripts.acs import ScriptType, VariableScope
@@ -79,6 +87,12 @@ __all__ = [
     "Exact",
     "CutCorners",
     "Voronoi",
+    "CellularAutomaton",
+    "DiffusionLimitedAggregation",
+    "DrunkardsWalk",
+    "LSystem",
+    "MidpointDisplacement",
+    "NoiseThreshold",
     "BSP",
     "AldousBroder",
     "DartThrowing",
