@@ -29,6 +29,7 @@ from doomgen.algorithms import (
     map_elites,
 )
 from doomgen.construction.areas import Damage, Style
+from doomgen.construction.conditions import Condition, HasKey, Held, Pressed, Started
 from doomgen.construction.motions import Heights
 from doomgen.engine.actions import Action, Activation, Trigger
 from doomgen.engine.engines import Engine
@@ -75,6 +76,11 @@ __all__ = [
     "Damage",
     "ScriptType",
     "VariableScope",
+    "Condition",
+    "HasKey",
+    "Started",
+    "Held",
+    "Pressed",
     "Heights",
     "Action",
     "Activation",
