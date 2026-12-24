@@ -53,7 +53,13 @@ from doomgen.geometry.carved_styles import (
     NoiseThreshold,
 )
 from doomgen.geometry.styles import CutCorners, Exact, GeometryStyle, Voronoi
-from doomgen.map import MapPlan
+from doomgen.map import (
+    BuiltMap,
+    Map,
+    MapPlan,
+    ProceduralMapBuilder,
+    write_wad,
+)
 from doomgen.parts import (
     Area,
     AreaGroup,
@@ -96,7 +102,11 @@ from doomgen.storage import InvalidValue
 from doomgen.wad import BOOM, DOOM, HEXEN, UDMF, MapInfo, Resources, read_map
 
 __all__ = [
+    "Map",
     "MapPlan",
+    "BuiltMap",
+    "ProceduralMapBuilder",
+    "write_wad",
     "read_map",
     "textures",
     "actors",
