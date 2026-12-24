@@ -52,10 +52,19 @@ from doomgen.geometry.carved_styles import (
     MidpointDisplacement,
     NoiseThreshold,
 )
-from doomgen.geometry.styles import CutCorners, Exact, Voronoi
+from doomgen.geometry.styles import CutCorners, Exact, GeometryStyle, Voronoi
+from doomgen.parts import (
+    Area,
+    AreaGroup,
+    Group,
+    Named,
+    Part,
+    Void,
+)
 from doomgen.problems import MapBuildError, MapWarning, Problem
 from doomgen.scripts.acs import ScriptType, VariableScope
 from doomgen.shapes import (
+    XY,
     as_polygon,
     circle,
     next_to,
@@ -72,6 +81,12 @@ __all__ = [
     "actors",
     "Resources",
     "MapInfo",
+    "Part",
+    "Named",
+    "Group",
+    "Area",
+    "AreaGroup",
+    "Void",
     "Style",
     "Damage",
     "ScriptType",
@@ -95,6 +110,7 @@ __all__ = [
     "MEDIUM_ENEMIES",
     "HARD_ENEMIES",
     "BOSS_ENEMIES",
+    "GeometryStyle",
     "Exact",
     "CutCorners",
     "Voronoi",
@@ -128,6 +144,7 @@ __all__ = [
     "WorleyNoise",
     "evolve",
     "map_elites",
+    "XY",
     "rect",
     "next_to",
     "circle",
