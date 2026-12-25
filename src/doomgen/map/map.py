@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path
@@ -83,9 +84,16 @@ class Map(Storable):
         return cls.from_json(read_recipe(path, name))
 
     @classmethod
-    def json_schema(cls) -> dict[str, Any]:
-        """What `from_json` reads, for language models and editors."""
-        return storage.json_schema(cls)
+    def json_schema(cls, parts: Collection[type[Storable]] = ()) -> dict[str, Any]:
+        """What `from_json` reads, for language models and editors.
+
+        With some kinds of `parts`, it is much shorter. Only these can be used then,
+        without `extra` fields. The same goes for algorithms such as `Voronoi`.
+        """
+        if not parts:
+            return storage.json_schema(cls)
+        others = {*building_blocks().values()} - {*parts}
+        return storage.json_schema(cls, without=others)
 
     def to_svg(self) -> str:
         """A picture of the map from above, with a mark for every problem."""
