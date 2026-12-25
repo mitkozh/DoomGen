@@ -53,6 +53,12 @@ from doomgen.geometry.carved_styles import (
     NoiseThreshold,
 )
 from doomgen.geometry.styles import CutCorners, Exact, GeometryStyle, Voronoi
+from doomgen.layouts import (
+    HubAndSpokes,
+    Maze,
+    RoomGrid,
+    Rooms,
+)
 from doomgen.map import (
     BuiltMap,
     Map,
@@ -178,6 +184,10 @@ __all__ = [
     "Skybox",
     "Zone",
     "Tripwire",
+    "RoomGrid",
+    "Maze",
+    "Rooms",
+    "HubAndSpokes",
     "Obstacles",
     "Terrain",
     "Exit",
