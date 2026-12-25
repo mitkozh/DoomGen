@@ -59,9 +59,11 @@ from doomgen.layouts import (
     Link,
     Maze,
     MissionGraph,
+    Prefab,
     RewriteRule,
     RoomGrid,
     Rooms,
+    Symmetric,
 )
 from doomgen.map import (
     BuiltMap,
@@ -196,6 +198,8 @@ __all__ = [
     "Link",
     "RewriteRule",
     "MISSION_RULES",
+    "Symmetric",
+    "Prefab",
     "Obstacles",
     "Terrain",
     "Exit",
