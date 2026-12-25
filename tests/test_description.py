@@ -10,12 +10,14 @@ import pytest
 from doomgen import (
     Action,
     Area,
+    Bridge,
     Corridor,
     Damage,
     Door,
     Exit,
     Key,
     Map,
+    Part,
     ScriptCode,
     SpawnSpots,
     Switch,
@@ -66,6 +68,15 @@ def test_areas(description):
     assert (need["type"], need["text"]) == ("Started", "an action for gate")
     assert need["action"]["name"] == "Door_Open"
     assert description["bounds"] == [-256, -256, 1280, 768]
+
+
+def test_details_can_be_left_out(plan, description):
+    short = plan.describe(details=False)
+    slow = {"sightlines", "distances", "walkable_size"}
+
+    assert short.keys() == description.keys() - slow
+    assert short["areas"]["hall"].keys() == description["areas"]["hall"].keys() - slow
+    assert short["things"][0].keys() == description["things"][0].keys() - slow
 
 
 def test_things(plan, description):
@@ -128,3 +139,44 @@ def test_a_picture_names_everything(plan):
     names = {title.text for title in picture.iter("{http://www.w3.org/2000/svg}title")}
 
     assert {*plan.areas, "IMP", "RED_KEYCARD"} <= names
+
+
+class TestMarks:
+    HALL = Area("hall", rect(0, 0, 256, 256))
+    FAR = Area("far", rect(900, 0, 256, 256), must_reach=False)
+
+    @staticmethod
+    def titles(*parts: Part) -> dict[str, str]:
+        """The path of everything with a title."""
+        start = Thing("PLAYER1_START", 0, 0)
+        picture = ElementTree.fromstring(Map((*parts, start)).to_svg())
+        return {
+            str(path[0].text): path.attrib["d"]
+            for path in picture.iter("{http://www.w3.org/2000/svg}path")
+            if len(path)
+        }
+
+    @pytest.mark.parametrize(
+        "part, message, place",
+        [
+            (Thing("IMP", 900, 900), "is not in any area", "M912,-900"),
+            (Door("hall", "far"), "the areas do not touch", ""),
+            (Bridge("hall", rect(500, 0, 64, 64), 32), "is outside of", "544,"),
+        ],
+    )
+    def test_problems_are_where_they_happen(self, part, message, place):
+        found = self.titles(self.HALL, self.FAR, part)
+        [path] = [path for title, path in found.items() if message in title]
+
+        assert place in path
+
+    def test_problems_without_a_place_are_listed(self):
+        text = Map((self.HALL,)).to_svg()
+
+        assert "Map: has no player start" in text
+
+    def test_notebooks_show_pictures(self):
+        rooms = Map((self.HALL, Thing("PLAYER1_START", 0, 0)))
+
+        assert rooms._repr_svg_() == rooms.build()._repr_svg_()
+        assert rooms._repr_svg_() == rooms.plan()._repr_svg_()

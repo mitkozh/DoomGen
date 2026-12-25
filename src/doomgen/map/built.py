@@ -46,6 +46,10 @@ class BuiltMap(Assembly):
             self.save(path, nodes)
             return path.read_bytes()
 
+    def _repr_svg_(self) -> str:
+        """What notebooks show."""
+        return self.plan.to_svg()
+
     def save_config(self, path: str | Path, **settings: Any) -> None:
         """Write a ViZDoom config for the WAD that has the same name.
 

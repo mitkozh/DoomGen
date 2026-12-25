@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from functools import cached_property
 from typing import Any
 
@@ -17,6 +17,7 @@ from doomgen.defaults import SPOT_SPACING
 from doomgen.engine.limits import PLAYER_RADIUS
 from doomgen.map.description import Description
 from doomgen.map.drawing import draw
+from doomgen.map.marks import Mark
 from doomgen.map.summary import summarize
 from doomgen.placement.nav_graph import build_nav_graph
 from doomgen.placement.sight import Block, Gap, Sightlines
@@ -195,9 +196,14 @@ class MapPlan:
         """The number of every global script variable."""
         return self._site.scripts.global_variables
 
-    def to_svg(self) -> str:
+    def to_svg(self, marks: Iterable[Mark] = ()) -> str:
         """A picture of the map from above."""
-        return draw(self.describe(details=False), map(self._site.walls, self.areas))
+        walls = map(self._site.walls, self.areas)
+        return draw(self.describe(details=False), walls, marks)
+
+    def _repr_svg_(self) -> str:
+        """What notebooks show."""
+        return self.to_svg()
 
     def __str__(self) -> str:
         """A summary, for people and language models."""
