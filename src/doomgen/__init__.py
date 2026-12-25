@@ -66,6 +66,8 @@ from doomgen.layouts import (
     Segment,
     SegmentChain,
     Symmetric,
+    Tile,
+    WaveFunctionCollapse,
 )
 from doomgen.map import (
     BuiltMap,
@@ -200,6 +202,8 @@ __all__ = [
     "Link",
     "RewriteRule",
     "MISSION_RULES",
+    "WaveFunctionCollapse",
+    "Tile",
     "SegmentChain",
     "Segment",
     "Symmetric",
