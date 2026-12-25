@@ -15,9 +15,11 @@ from doomgen.parts.passages import Connector, Grate, Opening, Openings, Passage
 from doomgen.parts.patrols import Patrol
 from doomgen.parts.pieces import Conveyor, Crusher, Water
 from doomgen.parts.scripts import Script, ScriptCode, ScriptVariable
+from doomgen.parts.skies import Skybox
 from doomgen.parts.teleporters import Teleporter
 from doomgen.parts.themes import CAVES, HELL, TECH_BASE, Theme
 from doomgen.parts.things import ScatteredThings, SpawnSpots, Thing
+from doomgen.parts.walls import Horizon, Mirror, Wall
 from doomgen.parts.zones import Tripwire, Zone
 
 __all__ = [
@@ -36,6 +38,10 @@ __all__ = [
     "MovingWall",
     "SwingingDoor",
     "WhenBlocked",
+    "Wall",
+    "Mirror",
+    "Horizon",
+    "Skybox",
     "SpawnSpots",
     "Tripwire",
     "Zone",
