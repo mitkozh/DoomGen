@@ -15,6 +15,7 @@ from doomgen.parts.passages import Connector, Grate, Opening, Openings, Passage
 from doomgen.parts.patrols import Patrol
 from doomgen.parts.pieces import Conveyor, Crusher, Water
 from doomgen.parts.scripts import Script, ScriptCode, ScriptVariable
+from doomgen.parts.shafts import Elevator, Shaft
 from doomgen.parts.skies import Skybox
 from doomgen.parts.teleporters import Teleporter
 from doomgen.parts.themes import CAVES, HELL, TECH_BASE, Theme
@@ -63,6 +64,8 @@ __all__ = [
     "Crusher",
     "Conveyor",
     "Teleporter",
+    "Shaft",
+    "Elevator",
     "Obstacles",
     "Fixture",
     "Exit",
