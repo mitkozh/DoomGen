@@ -7,6 +7,7 @@ from doomgen.parts.corridors import AutoPassage, Corridor, Ramp, Stairs
 from doomgen.parts.doorways import Door, Doorway, Lift, Window
 from doomgen.parts.fixtures import Exit, Fixture, Switch
 from doomgen.parts.goals import Reaches
+from doomgen.parts.keys import Key
 from doomgen.parts.passages import Connector, Grate, Opening, Openings, Passage
 from doomgen.parts.scripts import Script, ScriptCode, ScriptVariable
 from doomgen.parts.things import ScatteredThings, SpawnSpots, Thing
@@ -39,6 +40,7 @@ __all__ = [
     "Switch",
     "Thing",
     "ScatteredThings",
+    "Key",
     "Script",
     "ScriptVariable",
     "ScriptCode",
