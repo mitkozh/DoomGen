@@ -63,6 +63,8 @@ from doomgen.layouts import (
     RewriteRule,
     RoomGrid,
     Rooms,
+    Segment,
+    SegmentChain,
     Symmetric,
 )
 from doomgen.map import (
@@ -198,6 +200,8 @@ __all__ = [
     "Link",
     "RewriteRule",
     "MISSION_RULES",
+    "SegmentChain",
+    "Segment",
     "Symmetric",
     "Prefab",
     "Obstacles",
