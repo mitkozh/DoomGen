@@ -13,6 +13,7 @@ from doomgen.parts.passages import Connector, Grate, Opening, Openings, Passage
 from doomgen.parts.scripts import Script, ScriptCode, ScriptVariable
 from doomgen.parts.teleporters import Teleporter
 from doomgen.parts.things import ScatteredThings, SpawnSpots, Thing
+from doomgen.parts.zones import Tripwire, Zone
 
 __all__ = [
     "Part",
@@ -27,6 +28,8 @@ __all__ = [
     "SwingingDoor",
     "WhenBlocked",
     "SpawnSpots",
+    "Tripwire",
+    "Zone",
     "Reaches",
     "Opening",
     "Openings",
