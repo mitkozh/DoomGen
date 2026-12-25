@@ -10,6 +10,7 @@ from doomgen.parts.doorways import Door, Doorway, Lift, Window
 from doomgen.parts.fixtures import Exit, Fixture, Switch
 from doomgen.parts.goals import Reaches
 from doomgen.parts.keys import Key
+from doomgen.parts.obstacles import Obstacles
 from doomgen.parts.passages import Connector, Grate, Opening, Openings, Passage
 from doomgen.parts.scripts import Script, ScriptCode, ScriptVariable
 from doomgen.parts.teleporters import Teleporter
@@ -46,6 +47,7 @@ __all__ = [
     "Ramp",
     "Bridge",
     "Teleporter",
+    "Obstacles",
     "Fixture",
     "Exit",
     "Switch",
