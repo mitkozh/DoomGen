@@ -54,8 +54,12 @@ from doomgen.geometry.carved_styles import (
 )
 from doomgen.geometry.styles import CutCorners, Exact, GeometryStyle, Voronoi
 from doomgen.layouts import (
+    MISSION_RULES,
     HubAndSpokes,
+    Link,
     Maze,
+    MissionGraph,
+    RewriteRule,
     RoomGrid,
     Rooms,
 )
@@ -188,6 +192,10 @@ __all__ = [
     "Maze",
     "Rooms",
     "HubAndSpokes",
+    "MissionGraph",
+    "Link",
+    "RewriteRule",
+    "MISSION_RULES",
     "Obstacles",
     "Terrain",
     "Exit",
