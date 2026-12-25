@@ -11,6 +11,7 @@ from doomgen.parts.goals import Reaches
 from doomgen.parts.keys import Key
 from doomgen.parts.passages import Connector, Grate, Opening, Openings, Passage
 from doomgen.parts.scripts import Script, ScriptCode, ScriptVariable
+from doomgen.parts.teleporters import Teleporter
 from doomgen.parts.things import ScatteredThings, SpawnSpots, Thing
 
 __all__ = [
@@ -39,6 +40,7 @@ __all__ = [
     "Corridor",
     "Stairs",
     "Ramp",
+    "Teleporter",
     "Fixture",
     "Exit",
     "Switch",
