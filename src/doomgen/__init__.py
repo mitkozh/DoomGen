@@ -61,6 +61,9 @@ from doomgen.map import (
     write_wad,
 )
 from doomgen.parts import (
+    CAVES,
+    HELL,
+    TECH_BASE,
     Area,
     AreaGroup,
     AutoPassage,
@@ -91,6 +94,7 @@ from doomgen.parts import (
     SwingingDoor,
     Switch,
     Teleporter,
+    Theme,
     Thing,
     Tripwire,
     Void,
@@ -130,6 +134,10 @@ __all__ = [
     "AreaGroup",
     "Void",
     "Style",
+    "Theme",
+    "TECH_BASE",
+    "HELL",
+    "CAVES",
     "Damage",
     "Passage",
     "Opening",

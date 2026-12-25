@@ -14,6 +14,7 @@ from doomgen.parts.obstacles import Obstacles
 from doomgen.parts.passages import Connector, Grate, Opening, Openings, Passage
 from doomgen.parts.scripts import Script, ScriptCode, ScriptVariable
 from doomgen.parts.teleporters import Teleporter
+from doomgen.parts.themes import CAVES, HELL, TECH_BASE, Theme
 from doomgen.parts.things import ScatteredThings, SpawnSpots, Thing
 from doomgen.parts.zones import Tripwire, Zone
 
@@ -25,6 +26,10 @@ __all__ = [
     "AreaGroup",
     "Void",
     "Style",
+    "Theme",
+    "TECH_BASE",
+    "HELL",
+    "CAVES",
     "Passage",
     "MovingWall",
     "SwingingDoor",
