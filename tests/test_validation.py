@@ -12,6 +12,7 @@ import jsonschema
 import pytest
 
 from doomgen import (
+    BSP,
     Area,
     Corridor,
     Door,
@@ -19,8 +20,10 @@ from doomgen import (
     Group,
     Key,
     Map,
+    NoiseThreshold,
     Opening,
     Resources,
+    Rooms,
     ScatteredThings,
     Script,
     Style,
@@ -125,6 +128,29 @@ def test_random_mistakes_never_crash(seed):
             assert error.mistakes and all(message for _, message in error.mistakes)
         else:
             loaded.problems()
+
+
+def test_a_schema_can_be_for_some_parts():
+    schema = Map.json_schema([Area, Door])
+    door = {"type": "Door", "start": "hall", "end": "vault"}
+    exit = {"type": "Exit", "area": "vault"}
+
+    assert len(json.dumps(schema)) < len(json.dumps(Map.json_schema())) / 2
+    jsonschema.validate({"type": "Map", "parts": [door]}, schema)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({"type": "Map", "parts": [exit]}, schema)
+
+
+def test_a_short_schema_only_has_the_algorithms_in_it():
+    with_none = Map.json_schema([Area, Thing])
+    with_some = Map.json_schema([Area, Rooms, Thing, BSP, NoiseThreshold])
+
+    assert "geometry" not in with_none["properties"]
+    assert "geometry" not in with_none["$defs"]["Area"]["properties"]
+    assert {"BSP", "NoiseThreshold"} <= with_some["$defs"].keys()
+    assert "Voronoi" not in with_some["$defs"]
+    assert "links" not in with_some["$defs"]["Rooms"]["properties"]
+    assert "noise" not in with_some["$defs"]["NoiseThreshold"]["properties"]
 
 
 def test_the_schema_accepts_saved_maps():
