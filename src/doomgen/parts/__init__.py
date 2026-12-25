@@ -4,6 +4,7 @@ from doomgen.construction.areas import Style
 from doomgen.parts.area import Area, AreaGroup, Void
 from doomgen.parts.base import Group, Named, Part
 from doomgen.parts.blocks import MovingWall, SwingingDoor, WhenBlocked
+from doomgen.parts.bridges import Bridge
 from doomgen.parts.corridors import AutoPassage, Corridor, Ramp, Stairs
 from doomgen.parts.doorways import Door, Doorway, Lift, Window
 from doomgen.parts.fixtures import Exit, Fixture, Switch
@@ -43,6 +44,7 @@ __all__ = [
     "Corridor",
     "Stairs",
     "Ramp",
+    "Bridge",
     "Teleporter",
     "Fixture",
     "Exit",
