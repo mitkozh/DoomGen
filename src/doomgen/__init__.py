@@ -90,9 +90,11 @@ from doomgen.parts import (
     Switch,
     Teleporter,
     Thing,
+    Tripwire,
     Void,
     WhenBlocked,
     Window,
+    Zone,
 )
 from doomgen.problems import MapBuildError, MapWarning, Problem
 from doomgen.scripts.acs import ScriptType, VariableScope
@@ -143,6 +145,8 @@ __all__ = [
     "SwingingDoor",
     "MovingWall",
     "WhenBlocked",
+    "Zone",
+    "Tripwire",
     "Exit",
     "Switch",
     "Thing",
