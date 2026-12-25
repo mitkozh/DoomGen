@@ -18,6 +18,7 @@ from doomgen.engine.engines import Engine
 from doomgen.engine.limits import LumpName
 from doomgen.geometry.styles import Exact, GeometryStyle
 from doomgen.map.built import BuiltMap, read_recipe
+from doomgen.map.marks import find_marks
 from doomgen.map.plan import MapPlan
 from doomgen.parts.base import Part, expand_all, place_all
 from doomgen.problems import Problem, report
@@ -85,6 +86,15 @@ class Map(Storable):
     def json_schema(cls) -> dict[str, Any]:
         """What `from_json` reads, for language models and editors."""
         return storage.json_schema(cls)
+
+    def to_svg(self) -> str:
+        """A picture of the map from above, with a mark for every problem."""
+        self.problems()
+        return self._plan.to_svg(find_marks(self._site))
+
+    def _repr_svg_(self) -> str:
+        """What notebooks show."""
+        return self.to_svg()
 
     @cached_property
     def _parts(self) -> list[Part]:
