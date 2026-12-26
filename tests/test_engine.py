@@ -46,6 +46,7 @@ from doomgen import (
     Patrol,
     Prim,
     Ramp,
+    Resources,
     Rooms,
     ScatteredThings,
     Script,
@@ -79,7 +80,7 @@ from doomgen.construction.site import Site
 from doomgen.engine import ACTIONS
 from doomgen.engine.limits import MAX_STEP_HEIGHT, PLAYER_HEIGHT, PLAYER_RADIUS
 from doomgen.engine.specials import LinedefFlags, SectorSpecial
-from doomgen.engine.tables import GENERIC_ACTIONS
+from doomgen.engine.tables import GENERIC_ACTIONS, WEAPONS
 from doomgen.engine.things import ENGINE_THINGS, PLAYER_STARTS
 from examples.dandelion import make_dandelion
 from examples.geometry_styles import with_style
@@ -976,3 +977,51 @@ def test_actions_move_areas_as_the_checks_expect(tmp_path):
         ends = expected.floor.lowest, expected.floor.highest, expected.ceiling
         found = min(floors), max(floors), max(ceilings)
         assert found == pytest.approx(ends, abs=STOP_DISTANCE), action
+
+
+TARGET = """
+actor Target 30003
+{
+  Health 99999
+  Radius 60
+  Height 100
+  Mass 99999
+  +SOLID
+  +SHOOTABLE
+  States
+  {
+  Spawn:
+    PLAY A -1
+    stop
+  }
+}
+"""
+
+
+@pytest.mark.parametrize("weapon", ["Pistol", "Shotgun", "SuperShotgun", "PlasmaRifle"])
+def test_weapons_do_the_damage_of_the_tables(weapon, tmp_path):
+    ammo = WEAPONS[weapon].ammo
+    built = Map(
+        (
+            Area("range", rect(0, 0, 512, 512)),
+            Thing("PLAYER1_START", 0, 0),
+            Thing("Target", 200, 0),
+            *([Thing(weapon, 48, 0)] if weapon != "Pistol" else []),
+            *(Thing(ammo, 48, 0) for _ in range(8)),
+        ),
+        resources=Resources(TARGET),
+    ).build()
+
+    with Game(built, tmp_path) as game:
+        game.walk([(64, 0)], tics=40)
+        game.wait(40)
+        before = game.ammo
+        while game.ammo > before / 3:
+            game.shoot(tics=10)
+        game.wait(40)
+        used = before - game.ammo
+
+        table = WEAPONS[weapon]
+        assert game.damage_dealt / used == pytest.approx(
+            table.damage / table.used, rel=0.25
+        )

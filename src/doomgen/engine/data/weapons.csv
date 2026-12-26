@@ -1,0 +1,8 @@
+name,ammo,given,used,damage
+BFG9000,Cell,40,40,450.0
+Chaingun,Clip,20,1,10.0
+Pistol,Clip,20,1,10.0
+PlasmaRifle,Cell,40,1,22.5
+RocketLauncher,RocketAmmo,2,1,90.0
+Shotgun,Shell,8,1,70.0
+SuperShotgun,Shell,8,2,200.0
