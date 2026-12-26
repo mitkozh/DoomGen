@@ -9,6 +9,7 @@ from doomgen.construction.areas import Names, names_in
 from doomgen.construction.site import Site
 from doomgen.engine.locks import Lock, use_name
 from doomgen.engine.names import actors
+from doomgen.parts.base import Turn
 from doomgen.parts.things import Spread
 
 
@@ -30,8 +31,8 @@ class Key(Spread):
         super().__post_init__()
 
     @property
-    def needs_starts(self) -> bool:
-        return True
+    def turn(self) -> Turn:
+        return Turn.AFTER_STARTS
 
     def populate(self, site: Site) -> None:
         lock = Lock.__members__.get(str(self.kind))

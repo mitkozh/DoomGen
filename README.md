@@ -106,11 +106,11 @@ Area vault: cannot be reached by a player.
 |---|---|
 | Rooms | `Area`, `Void`, `Obstacles`, `Terrain`, `Water`, `Bridge` |
 | Ways | `Opening`, `Door`, `Corridor`, `Stairs`, `Ramp`, `Lift`, `Teleporter`, `Window`, `Grate`, `Shaft`, `Elevator` |
-| Things | `Thing`, `ScatteredThings`, `SpawnSpots`, `Patrol`, `Key` |
+| Things | `Thing`, `ScatteredThings`, `SpawnSpots`, `Patrol`, `Key`, `Encounters` |
 | Traps and puzzles | `Switch`, `Zone`, `Tripwire`, `Crusher`, `Conveyor`, `MovingWall`, `SwingingDoor` |
 | Whole layouts | `Rooms`, `Maze`, `RoomGrid`, `HubAndSpokes`, `MissionGraph`, `WaveFunctionCollapse`, `SegmentChain`, `Symmetric`, `Prefab` |
 | Looks | `Style`, `Theme`, `TECH_BASE`, `HELL`, `CAVES`, `Wall`, `Mirror`, `Horizon`, `Skybox` |
-| Rules | `Exit`, `Reaches`, `Script`, `ScriptVariable`, `ScriptCode` |
+| Rules | `Exit`, `Reaches`, `EnoughAmmo`, `Script`, `ScriptVariable`, `ScriptCode` |
 
 Rooms can have any shape. Walls are exact by default, and `geometry` changes that for a map or for a single area.
 

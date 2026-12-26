@@ -20,7 +20,7 @@ from doomgen.defaults import FAR, SPOT_SPACING
 from doomgen.engine.actions import Action
 from doomgen.engine.limits import PLAYER_RADIUS, Count, Distance, Height
 from doomgen.engine.things import ALL_SKILLS, ThingFlags, ThingType
-from doomgen.parts.base import Part
+from doomgen.parts.base import Part, Turn
 from doomgen.placement.spots import random_spots
 from doomgen.placement.walks import find_walks
 from doomgen.problems import UnknownName
@@ -97,8 +97,8 @@ class Spread(Part, is_base=True):
     """The algorithm that picks the spots."""
 
     @property
-    def needs_starts(self) -> bool:
-        return bool(self.far_from or self.near)
+    def turn(self) -> Turn:
+        return Turn.AFTER_STARTS if self.far_from or self.near else Turn.FIRST
 
     def find_spots(
         self,
@@ -184,15 +184,21 @@ class ScatteredThings(Spread):
         areas = site.find_areas(self, self.area)
         if not areas or number is None:
             return
-        actor = site.resources.things.actor(number)
         rng = stable_rng(site.seed, "things", self.area, number, self.tid)
-        spots = self.find_spots(site, areas, self.count, actor.radius, rng)
-        if len(spots) < self.count:
-            site.warn(self, self.explain(len(spots), self.count))
+        placed = self.scatter(self, site, areas, rng)
+        if placed < self.count:
+            site.warn(self, self.explain(placed, self.count))
+
+    def scatter(
+        self, part: Part, site: Site, areas: Sequence[str], rng: np.random.Generator
+    ) -> int:
+        """Place things for a part as far as there is room; returns how many."""
+        radius = site.resources.things.find(self.kind).radius
+        spots = self.find_spots(site, areas, self.count, radius, rng)
         for x, y in spots:
             angle = 45 * int(rng.integers(8)) if self.angle is None else self.angle
             site.place(
-                self,
+                part,
                 self.kind,
                 x,
                 y,
@@ -202,6 +208,7 @@ class ScatteredThings(Spread):
                 action=self.action,
                 args=self.args,
             )
+        return len(spots)
 
     def __str__(self) -> str:
         return f"ScatteredThings {self.kind} in {_describe(self.area)}"
