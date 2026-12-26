@@ -18,6 +18,7 @@ from itertools import chain
 from operator import floordiv, mul, or_
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import NamedTuple
 from urllib.request import urlopen
 from zipfile import ZipFile
 
@@ -142,6 +143,16 @@ DEFINITION = re.compile(r"^#define\s+(\w+)\s+(0x\w+|\d+)", re.M)
 THING_OPTION = re.compile(r"\boptions\s*&\s*(\d+)")
 GENERALIZED = re.compile(r"^\[(\w+)\]\s*\((\w+),\s*(\w+)\)\s*\{(.*?)^\}", re.S | re.M)
 CHOICES = re.compile(r"(flags|arg\d)\s*\|?=\s*(\w+)\s*(?:\[(.*?)\])?", re.S)
+ACTOR = re.compile(r"^ACTOR (\w+)(?: : (\w+))?[^{]*\{(.*?)^\}", re.S | re.M | re.I)
+PROPERTY = re.compile(r'^\s*([\w.]+) +"?(\w+)"?(?:, *(\d+))?\s*$', re.M)
+FIRE = re.compile(r"\bA_Fire\w+")
+FUNCTION = re.compile(
+    r"^(?:DEFINE_ACTION_FUNCTION\(\w+, |void )(\w+)[^{;]*\{(.*?)^\}", re.S | re.M
+)
+PELLETS = re.compile(r"for \(i=0 ; i<(\d+) ;")
+DICE = re.compile(r"damage = (\d+)\*\(pr_\w+\(\)%(\d+)\+1\);")
+MISSILE = re.compile(r'FindClass\("(\w+)"\)')
+MISSILE_FACTOR = 4.5  # On average, by GetMissileDamage in the engine's p_mobj.cpp
 THING_FILES = "mapinfo/common.txt", "mapinfo/doomitems.txt"
 THING_NUMBER = re.compile(r"^\s*(\d+),\s*//\s*doomednum", re.M)
 STARTS = (1, 2, 3, 4, 11)  # P_SpawnMapThing treats these on its own
@@ -184,6 +195,70 @@ def read_actors(files: EngineFiles) -> Iterator[tuple]:
     actors = ActorReader(text).actors()
     for _, actor in sorted(actors.items()):
         yield (*astuple(actor)[:-1], " ".join(sorted(actor.flags)))
+
+
+class ActorText(NamedTuple):
+    """An actor of Doom as it is written, with its `properties` in lower case."""
+
+    name: str
+    parent: str
+    body: str
+
+    @property
+    def properties(self) -> dict[str, str]:
+        return {name.lower(): value for name, value, _ in PROPERTY.findall(self.body)}
+
+
+def read_actor_texts(files: EngineFiles) -> dict[str, ActorText]:
+    text = "\n".join(files.read(name) for name in files.names("actors/doom/"))
+    return {found[0]: ActorText(*found) for found in ACTOR.findall(text)}
+
+
+def read_weapons(files: EngineFiles) -> Iterator[tuple[str, str, int, int, float]]:
+    """Name, ammo, how much of it is given and used, and the damage of a shot.
+
+    The damage is the average if everything hits, without that of explosions.
+    """
+    actors = read_actor_texts(files)
+    code = files.read_code("p_pspr.cpp") + files.read_code("g_doom/a_doomweaps.cpp")
+    functions = dict(FUNCTION.findall(code))
+    for name, actor in sorted(actors.items()):
+        properties = actor.properties
+        if "weapon.ammotype" not in properties:
+            continue
+        fire = functions[FIRE.search(actor.body)[0]]
+        if missile := MISSILE.search(fire.replace('"BulletPuff"', "")):
+            damage = MISSILE_FACTOR * int(actors[missile[1]].properties["damage"])
+        else:
+            pellets = PELLETS.search(fire)
+            base, sides = DICE.search(fire + functions["P_GunShot"]).groups()
+            damage = int(base) * (int(sides) + 1) / 2
+            damage *= int(pellets[1]) if pellets else 1
+        yield (
+            name,
+            properties["weapon.ammotype"],
+            int(properties["weapon.ammogive"]),
+            int(properties["weapon.ammouse"]),
+            damage,
+        )
+
+
+def read_supplies(files: EngineFiles) -> Iterator[tuple[str, str, int]]:
+    """Name, kind and amount of everything that gives ammo or health."""
+    kinds = {"Health": "Health"}
+    for name, actor in read_actor_texts(files).items():
+        kind = name if actor.parent == "Ammo" else kinds.get(actor.parent)
+        if kind:
+            kinds[name] = kind
+            yield name, kind, int(actor.properties["inventory.amount"])
+
+
+def read_start_items(files: EngineFiles) -> Iterator[tuple[str, int]]:
+    """What players have at the start, and how much of it."""
+    player = read_actor_texts(files)["DoomPlayer"]
+    for setting, name, amount in PROPERTY.findall(player.body):
+        if setting == "Player.StartItem":
+            yield name, int(amount or 1)
 
 
 def read_line_types(files: EngineFiles) -> Iterator[tuple[int, str, int, str]]:
@@ -605,6 +680,9 @@ def create_tables() -> dict[str, str]:
             "name parent item radius height step_height health speed flags",
             read_actors(files),
         ),
+        "weapons.csv": to_csv("name ammo given used damage", read_weapons(files)),
+        "supplies.csv": to_csv("name kind amount", sorted(read_supplies(files))),
+        "start_items.csv": to_csv("name amount", read_start_items(files)),
         "line_types.csv": to_csv(
             "number action flags arguments", read_line_types(files)
         ),

@@ -72,6 +72,17 @@ class Game:
         return health
 
     @property
+    def damage_dealt(self) -> float:
+        damage: float = self._game.get_game_variable(GameVariable.DAMAGECOUNT)
+        return damage
+
+    @property
+    def ammo(self) -> float:
+        """That of the weapon in the player's hands."""
+        ammo: float = self._game.get_game_variable(GameVariable.SELECTED_WEAPON_AMMO)
+        return ammo
+
+    @property
     def reward(self) -> float:
         reward: float = self._game.get_total_reward()
         return reward

@@ -1,0 +1,14 @@
+name,kind,amount
+Cell,Cell,20
+CellPack,Cell,100
+Clip,Clip,10
+ClipBox,Clip,50
+HealthBonus,Health,1
+Medikit,Health,25
+MegasphereHealth,Health,200
+RocketAmmo,RocketAmmo,1
+RocketBox,RocketAmmo,5
+Shell,Shell,4
+ShellBox,Shell,20
+Soulsphere,Health,100
+Stimpack,Health,10

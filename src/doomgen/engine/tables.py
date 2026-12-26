@@ -122,6 +122,28 @@ class Texture:
     height: int
 
 
+@dataclass(frozen=True)
+class Weapon:
+    """A weapon with the kind of its ammo.
+
+    It comes with some of it, `given`, and every shot takes what is `used`. The
+    `damage` of a shot is the average if all of it hits, without explosions.
+    """
+
+    ammo: str
+    given: int
+    used: int
+    damage: float
+
+
+@dataclass(frozen=True)
+class Supply:
+    """An item that gives an `amount` of some kind of ammo, or of `Health`."""
+
+    kind: str
+    amount: int
+
+
 def _read_rows(name: str) -> csv.DictReader[str]:
     return csv.DictReader((_DATA / name).read_text("utf-8").splitlines())
 
@@ -206,6 +228,23 @@ ACTORS = _read_actors()
 """Actors by class name."""
 
 PLAYER = ACTORS["DoomPlayer"]
+
+WEAPONS = {
+    row["name"]: Weapon(
+        row["ammo"], int(row["given"]), int(row["used"]), float(row["damage"])
+    )
+    for row in _read_rows("weapons.csv")
+}
+"""Weapons that need ammo, by class name."""
+
+SUPPLIES = {
+    row["name"]: Supply(row["kind"], int(row["amount"]))
+    for row in _read_rows("supplies.csv")
+}
+"""Ammo and health by class name."""
+
+START_ITEMS = {row["name"]: int(row["amount"]) for row in _read_rows("start_items.csv")}
+"""What every player has at the start."""
 
 LINE_TYPES = _read_line_types()
 """Linedef types by number, for maps in Doom format."""
