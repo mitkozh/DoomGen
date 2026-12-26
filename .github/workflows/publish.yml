@@ -37,10 +37,10 @@ jobs:
           test "v$VERSION" = "${{ github.ref_name }}"
 
       - name: Lint
-        run: uv run ruff check src tests scripts setup.py
+        run: uv run ruff check src examples tests scripts setup.py
 
       - name: Format check
-        run: uv run ruff format --check src tests scripts setup.py
+        run: uv run ruff format --check src examples tests scripts setup.py
 
       - name: Typecheck
         run: uv run mypy src/doomgen
