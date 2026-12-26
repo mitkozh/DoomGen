@@ -21,6 +21,9 @@ BUTTONS = ["MOVE_FORWARD", "USE", "TURN_LEFT_RIGHT_DELTA", "ATTACK"]
 
 FREEDOOM = Path(vizdoom.__file__).parent / "freedoom2.wad"
 
+# Games that start at the same time crash when they all try to make this folder.
+Path("_vizdoom").mkdir(exist_ok=True)
+
 Position = tuple[float, float]
 
 

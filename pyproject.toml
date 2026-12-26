@@ -70,6 +70,8 @@ doomgen = ["bin/zdbsp/*", "engine/data/*", "py.typed"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
+addopts = "-m 'not window'"
+markers = ["window: opens a window; run them with `pytest -m window`"]
 
 [tool.mypy]
 python_version = "3.11"
