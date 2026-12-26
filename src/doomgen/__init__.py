@@ -28,6 +28,7 @@ from doomgen.algorithms import (
     evolve,
     map_elites,
 )
+from doomgen.batch import Batch
 from doomgen.construction.areas import Damage, Style
 from doomgen.construction.conditions import Condition, HasKey, Held, Pressed, Started
 from doomgen.construction.motions import Heights
@@ -74,6 +75,7 @@ from doomgen.map import (
     Map,
     MapPlan,
     ProceduralMapBuilder,
+    first_valid,
     write_wad,
 )
 from doomgen.parts import (
@@ -148,8 +150,10 @@ __all__ = [
     "MapPlan",
     "BuiltMap",
     "ProceduralMapBuilder",
+    "first_valid",
     "write_wad",
     "read_map",
+    "Batch",
     "textures",
     "actors",
     "Resources",
