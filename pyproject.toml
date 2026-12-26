@@ -34,6 +34,9 @@ dependencies = [
     "networkx>=3.0",
 ]
 
+[project.scripts]
+doomgen = "doomgen.cli:main"
+
 [project.optional-dependencies]
 viz = [
     "omgifol>=0.5.0",
