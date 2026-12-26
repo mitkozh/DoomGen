@@ -1,0 +1,39 @@
+# Changelog
+
+## 0.2.0 (not released yet)
+
+This version is a new start. A map is now a list of parts, and `Map` replaces most of the old builder. [MIGRATION.md](MIGRATION.md) shows what became of the old names.
+
+### Added
+
+- Walls follow the exact outlines you give. Voronoi walls are now a style for a map or for single areas.
+- Maps are checked before they are built. DoomGen knows how players move, which doors are locked and what each engine can do.
+- New parts such as lifts, ramps, bridges, water, crushers, conveyors, teleporters, switches, patrols and moving walls.
+- Whole layouts such as mazes, a hub with spokes, missions with keys, and arenas that are the same for every team.
+- The common algorithms for generating levels, which can be combined freely. There are ways to find and link rooms, carve caves, make noise, spread things, grow missions, fit tiles and search for the best map. The [README](README.md#algorithms) lists them.
+- Hills with `Terrain`.
+- The name of a layout such as a maze stands for all of its rooms. `AreaGroup` gives other areas a name together.
+- Batches of maps that get harder, with a manifest and a config for ViZDoom.
+- Maps can be saved as JSON, and there is a JSON schema for language models and editors.
+- Maps for GZDoom, Boom and vanilla Doom, not only for ViZDoom.
+- Storeys above each other in GZDoom, with `Shaft` and `Elevator`.
+- Mirrors, skies with a room behind them, and single walls with a look or an action of their own.
+- Archives (`.pk3`) and ZScript for GZDoom.
+- Names for tags, ids and script numbers. Scripts see them as constants and arrays.
+- `ScatteredThings` and `SpawnSpots` can stay `near` another thing, such as the start of player 1.
+- `may_overlap` for spawn spots in tight places that are used one at a time.
+- Pictures of maps as SVG, also in notebooks, with a mark for every problem.
+- `read_map` opens maps from any WAD, and `Map.from_wad` those that DoomGen made.
+- The `doomgen` command.
+
+### Changed
+
+- Facts about actions, things and textures are read from the source code of ZDoom, GZDoom, Boom and Doom.
+- Python 3.13 and 3.14 work, too.
+- The same seed gives the same file on Windows, Linux and macOS. The bundled ZDBSP was built again for that, with fixes that `bin/zdbsp/build.py` lists.
+- Nodes are also right on computers with ARM processors.
+- DoomGen reads and writes maps on its own and does not need `omgifol` any more.
+
+### Removed
+
+- The old builder methods, `Scenario`, `BatchGenerator`, `VoronoiMesh` and `MapTranslator`.
