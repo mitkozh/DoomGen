@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import colorsys
+import itertools
 import math
 import os
 import random
@@ -27,7 +28,16 @@ from pathlib import Path
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
-from doomgen import ProceduralMapBuilder
+from doomgen import (
+    Area,
+    BuiltMap,
+    Map,
+    Opening,
+    Part,
+    ScatteredThings,
+    Style,
+    ThingType,
+)
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "output"
 SEEDS = (7, 8, 9)
@@ -41,6 +51,10 @@ FILAMENT_TIP_WIDTH = 112  # where it meets the tuft
 NUM_STEPS = 6
 CEILING = 192
 ROSTER = ["ZOMBIEMAN", "SHOTGUN_GUY", "IMP", "DEMON"]
+PUFF = Style("GRASS1", wall_texture="STONE2", light_level=255)
+CORE = Style("CEIL1_2", wall_texture="MARBLE1", light_level=255)
+FILAMENT = Style("FLOOR7_2", wall_texture="BROWN96", light_level=220)
+STEP = Style("STEP1", wall_texture="BROWN1", lower_texture="STEP1", light_level=220)
 TUFT_FLOORS = ["FLAT18", "FLAT19", "FLAT20", "FLAT23", "FLAT5_4", "MFLR8_3"]
 
 
@@ -86,116 +100,77 @@ def filament_piece(
     return Polygon(corners)
 
 
-def build_dandelion(seed: int = 7) -> ProceduralMapBuilder:
-    """Build the dandelion layout without writing a WAD."""
+def make_dandelion(seed: int = 7) -> Map:
     rng, angles, lengths, radii, high, heights = plan(seed)
-    builder = ProceduralMapBuilder(bounds=BOUNDS, seed=seed)
-
-    builder.add_area(
-        "Puff",
-        Point(0, 0).buffer(PUFF_RADIUS, quad_segs=CIRCLE_SEGMENTS),
-        floor_height=0,
-        ceiling_height=CEILING,
-        floor_texture="GRASS1",
-        wall_texture="STONE2",
-        light_level=255,
-    )
-    builder.add_area(
-        "Core",
-        Point(0, 0).buffer(CORE_RADIUS, quad_segs=CIRCLE_SEGMENTS),
-        floor_height=8,
-        ceiling_height=CEILING,
-        floor_texture="CEIL1_2",
-        wall_texture="MARBLE1",
-        light_level=255,
-        mode="overwrite",
-    )
-    builder.connect_adjacent("Puff", "Core")
-
-    tufts = []
-    for i, (angle, length, radius, height) in enumerate(
-        zip(angles, lengths, radii, heights)
+    parts: list[Part] = [
+        Area("Puff", circle(PUFF_RADIUS), 0, CEILING, PUFF),
+        Area("Core", circle(CORE_RADIUS), 8, CEILING, CORE),
+        Opening("Puff", "Core"),
+    ]
+    tufts = [f"Tuft {number}" for number in range(1, len(angles) + 1)]
+    for tuft, angle, length, radius, height in zip(
+        tufts, angles, lengths, radii, heights, strict=True
     ):
-        name = f"Tuft {i + 1}"
         x = length * math.cos(math.radians(angle))
         y = length * math.sin(math.radians(angle))
-        builder.add_area(
-            name,
-            Point(x, y).buffer(radius, quad_segs=CIRCLE_SEGMENTS // 2),
-            floor_height=height,
-            ceiling_height=CEILING,
-            floor_texture=rng.choice(TUFT_FLOORS),
-            wall_texture="STARTAN3",
-            light_level=255,
-        )
-        tufts.append(name)
+        outline = circle(radius, x, y, quad_segs=CIRCLE_SEGMENTS // 2)
+        style = Style(rng.choice(TUFT_FLOORS), wall_texture="STARTAN3", light_level=255)
+        parts.append(Area(tuft, outline, height, CEILING, style))
 
-    # Filaments are added after the puff and tufts with claim_void, so each
-    # one is clipped to the gap between them and touches both along an edge.
+    # Filaments only claim free space, so each is cut to the gap between the puff
+    # and a tuft and touches both along an edge.
     inner = PUFF_RADIUS - 48
     for i, (tuft, angle, length, radius) in enumerate(
-        zip(tufts, angles, lengths, radii)
+        zip(tufts, angles, lengths, radii, strict=True)
     ):
-        if i not in high:
-            name = f"filament {i + 1}"
-            builder.add_area(
-                name,
-                filament_piece(angle, inner, length, length),
-                floor_height=0,
-                ceiling_height=CEILING,
-                floor_texture="FLOOR7_2",
-                wall_texture="BROWN96",
-                light_level=220,
+        if i in high:
+            # Evenly spaced steps climb from the puff floor to the tuft floor.
+            gap = length - radius - PUFF_RADIUS
+            cuts = [PUFF_RADIUS + gap * k / NUM_STEPS for k in range(NUM_STEPS + 1)]
+            cuts[0], cuts[-1] = inner, length
+            names = [f"stairs {i + 1}.{k + 1}" for k in range(NUM_STEPS)]
+            style = STEP
+        else:
+            cuts, names, style = [inner, length], [f"filament {i + 1}"], FILAMENT
+        for k, (name, ends) in enumerate(
+            zip(names, itertools.pairwise(cuts), strict=True), start=1
+        ):
+            parts.append(
+                Area(
+                    name,
+                    filament_piece(angle, *ends, length),
+                    round(heights[i] * k / (NUM_STEPS + 1)) if i in high else 0,
+                    CEILING,
+                    style,
+                    mode="claim_void",
+                )
             )
-            builder.connect_adjacent("Puff", name)
-            builder.connect_adjacent(name, tuft)
-            continue
+        chain = ["Puff", *names, tuft]
+        parts += [Opening(*pair) for pair in itertools.pairwise(chain)]
 
-        # High tufts: slice the filament into evenly spaced steps that climb
-        # from the puff floor to the tuft floor.
-        gap_start, gap_end = PUFF_RADIUS, length - radius
-        cuts = [
-            gap_start + (gap_end - gap_start) * k / NUM_STEPS
-            for k in range(NUM_STEPS + 1)
-        ]
-        cuts[0], cuts[-1] = inner, length
-        chain = ["Puff"]
-        for k in range(NUM_STEPS):
-            name = f"stairs {i + 1}.{k + 1}"
-            builder.add_area(
-                name,
-                filament_piece(angle, cuts[k], cuts[k + 1], length),
-                floor_height=round(heights[i] * (k + 1) / (NUM_STEPS + 1)),
-                ceiling_height=CEILING,
-                floor_texture="STEP1",
-                wall_texture="BROWN1",
-                lower_texture="STEP1",
-                light_level=220,
-            )
-            chain.append(name)
-        chain.append(tuft)
-        for a, b in zip(chain, chain[1:]):
-            builder.connect_adjacent(a, b)
-
-    for thing_type, angle in (("PLAYER1_START", 0), ("PLAYER2_START", 180)):
-        point = builder.get_random_point_in_area("Core")
-        if point is not None:
-            builder.add_thing(thing_type, point[0], point[1], angle=angle)
-    pickup_point = builder.get_random_point_in_area("Core")
-    if pickup_point is not None:
-        builder.add_thing("SHOTGUN", pickup_point[0], pickup_point[1])
-
-    for tuft in tufts:
-        for _ in range(rng.randint(1, 4)):
-            point = builder.get_random_point_in_area(tuft)
-            if point is None:
-                continue
-            builder.add_thing(rng.choice(ROSTER), point[0], point[1])
-    return builder
+    return Map(
+        (
+            *parts,
+            ScatteredThings("PLAYER1_START", "Core", angle=0),
+            ScatteredThings("PLAYER2_START", "Core", angle=180),
+            ScatteredThings("SHOTGUN", "Core"),
+            *(
+                ScatteredThings(rng.choice(ROSTER), tuft)
+                for tuft in tufts
+                for _ in range(rng.randint(1, 4))
+            ),
+        ),
+        bounds=BOUNDS,
+        seed=seed,
+    )
 
 
-# --------------------------------------------------------------- rendering
-#
+def circle(
+    radius: float, x: float = 0, y: float = 0, quad_segs: int = CIRCLE_SEGMENTS
+) -> Polygon:
+    return Point(x, y).buffer(radius, quad_segs=quad_segs)
+
+
 # The figures are a top-down mosaic drawn with Pillow. The map is cut into
 # relaxed Voronoi cells, and each cell is painted in its area's color with a
 # small random shift, so every area reads as one color family: a golden
@@ -234,13 +209,14 @@ SPRITE_WORLD_SCALE = 2.0  # sprites are drawn this many times life size
 LABEL_GAP = 64  # world units between a tuft edge and its label
 LABEL_ROOM = 150  # world units kept around the map so labels are not cut off
 DOOM_TRANSPARENT_INDEX = 247
+NEEDS_EXTRA = "Rendering needs more packages: pip install 'doomgen[viz]'"
 
 
 def _pil():
     try:
         from PIL import Image, ImageDraw, ImageFilter, ImageFont
     except ImportError as exc:
-        raise SystemExit("Rendering needs Pillow: pip install 'doomgen[viz]'") from exc
+        raise SystemExit(NEEDS_EXTRA) from exc
     return Image, ImageDraw, ImageFilter, ImageFont
 
 
@@ -248,7 +224,10 @@ class DoomAssets:
     """Thing sprites read from an IWAD, cached by name."""
 
     def __init__(self, iwad_path: str | Path):
-        from omg import WAD
+        try:
+            from omg import WAD
+        except ImportError as exc:
+            raise SystemExit(NEEDS_EXTRA) from exc
 
         self.wad = WAD(str(iwad_path))
         self._sprites: dict = {}
@@ -301,7 +280,7 @@ def _hls(hue: float, lightness: float, saturation: float) -> tuple[int, int, int
 
 
 def _mix(a, b, t: float) -> tuple[int, int, int]:
-    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b, strict=True))
 
 
 def _cell_color(name: str, x: float, y: float, local: float, rng: random.Random):
@@ -338,45 +317,50 @@ def _cell_color(name: str, x: float, y: float, local: float, rng: random.Random)
     return _hls(rng.uniform(218, 230), 0.48 + 0.06 * t + rng.uniform(-0.04, 0.04), 0.16)
 
 
-def _mosaic_cells(regions: dict, seed: int):
-    """Relaxed Voronoi cells clipped to every area, as (area_id, polygon)."""
-    from shapely import STRtree, voronoi_polygons
-    from shapely.geometry import MultiPoint
-
-    rng = random.Random(f"mosaic:{seed}")
-    union = unary_union(list(regions.values()))
-    minx, miny, maxx, maxy = union.bounds
-    row_h = CELL_SIZE * math.sqrt(3) / 2
-    zone = union.buffer(CELL_SIZE)
+def _jittered_grid(area, zone, rng: random.Random) -> list[tuple[float, float]]:
+    """A hexagonal grid over `area`, moved a little at random and cut to `zone`."""
+    minx, miny, maxx, maxy = area.bounds
+    row_height = CELL_SIZE * math.sqrt(3) / 2
     points = []
-    for j in range(int((maxy - miny) / row_h) + 3):
-        for i in range(int((maxx - minx) / CELL_SIZE) + 3):
-            x = minx - CELL_SIZE + i * CELL_SIZE + (j % 2) * CELL_SIZE / 2
-            y = miny - CELL_SIZE + j * row_h
+    for row in range(int((maxy - miny) / row_height) + 3):
+        for column in range(int((maxx - minx) / CELL_SIZE) + 3):
+            x = minx - CELL_SIZE + column * CELL_SIZE + (row % 2) * CELL_SIZE / 2
+            y = miny - CELL_SIZE + row * row_height
             x += rng.uniform(-0.4, 0.4) * CELL_SIZE
             y += rng.uniform(-0.4, 0.4) * CELL_SIZE
             if zone.contains(Point(x, y)):
                 points.append((x, y))
+    return points
+
+
+def _voronoi_cells(points: list[tuple[float, float]], zone):
+    from shapely import voronoi_polygons
+    from shapely.geometry import MultiPoint
 
     extent = zone.envelope.buffer(CELL_SIZE)
+    return voronoi_polygons(MultiPoint(points), extend_to=extent).geoms
+
+
+def _mosaic_cells(regions: dict, seed: int):
+    """Relaxed Voronoi cells clipped to every area, as (area_id, polygon)."""
+    from shapely import STRtree
+
+    area = unary_union(list(regions.values()))
+    zone = area.buffer(CELL_SIZE)
+    points = _jittered_grid(area, zone, random.Random(f"mosaic:{seed}"))
     for _ in range(RELAX_STEPS):
-        cells = voronoi_polygons(MultiPoint(points), extend_to=extent).geoms
-        relaxed = []
-        for cell in cells:
-            clipped = cell.intersection(zone)
-            if not clipped.is_empty:
-                relaxed.append((clipped.centroid.x, clipped.centroid.y))
-        points = relaxed
+        clipped = [cell.intersection(zone) for cell in _voronoi_cells(points, zone)]
+        points = [cell.centroid.coords[0] for cell in clipped if not cell.is_empty]
 
     ids = list(regions)
     tree = STRtree([regions[a] for a in ids])
-    pieces = []
-    for cell in voronoi_polygons(MultiPoint(points), extend_to=extent).geoms:
-        for idx in tree.query(cell, predicate="intersects"):
-            for part in _parts(cell.intersection(regions[ids[idx]])):
-                if part.area > 1.0:
-                    pieces.append((ids[idx], part))
-    return pieces
+    return [
+        (ids[index], part)
+        for cell in _voronoi_cells(points, zone)
+        for index in tree.query(cell, predicate="intersects")
+        for part in _parts(cell.intersection(regions[ids[index]]))
+        if part.area > 1.0
+    ]
 
 
 def _radial_background(size: tuple[int, int]):
@@ -418,17 +402,13 @@ def _font(size: int):
     return ImageFont.load_default(size=size)
 
 
-def _area_name(builder: ProceduralMapBuilder, area_id: str) -> str:
-    area = builder.graph.get_area(area_id)
-    return area.name if area is not None else area_id
+def _regions(built: BuiltMap) -> dict:
+    return {area: built.plan.region(area) for area in built.plan.areas}
 
 
-def _draw_mosaic(
-    builder: ProceduralMapBuilder, view: _View, seed: int, backdrop: bool = True
-):
+def _draw_mosaic(regions: dict, view: _View, seed: int, backdrop: bool = True):
     """Background (or transparency) and mosaic, drawn at `view` size."""
     Image, ImageDraw, _, _ = _pil()
-    regions = builder.layout.regions()
     if backdrop:
         canvas = _radial_background(view.size)
     else:
@@ -441,11 +421,10 @@ def _draw_mosaic(
     rng = random.Random(f"colors:{seed}")
     draw = ImageDraw.Draw(canvas)
     edge = max(1, round(view.size[0] / 1500))
-    for area_id, piece in _mosaic_cells(regions, seed):
+    for name, piece in _mosaic_cells(regions, seed):
         center = piece.centroid
-        area_center, area_radius = centers[area_id]
+        area_center, area_radius = centers[name]
         local = min(1.0, center.distance(area_center) / max(area_radius, 1.0))
-        name = _area_name(builder, area_id)
         color = _cell_color(name, center.x, center.y, local, rng)
         # Edges are a darker shade of the cell, which reads as grout
         # rather than as a hard black outline.
@@ -468,8 +447,9 @@ def _draw_mosaic(
 
 
 def render_image(
-    builder: ProceduralMapBuilder,
+    built: BuiltMap,
     assets: DoomAssets,
+    seed: int,
     *,
     width: int = 2000,
     margin: int = 40,
@@ -485,15 +465,14 @@ def render_image(
     `backdrop=False` leaves the background transparent.
     """
     Image, ImageDraw, _, _ = _pil()
-    regions = builder.layout.regions()
+    regions = _regions(built)
     if extent is None:
         minx, miny, maxx, maxy = unary_union(list(regions.values())).bounds
         room = LABEL_ROOM if labels else 40
         extent = (minx - room, miny - room, maxx + room, maxy + room)
-    seed = getattr(builder, "seed", 0) or 0
 
     big = _draw_mosaic(
-        builder,
+        regions,
         _View(extent, width * SUPERSAMPLE, margin * SUPERSAMPLE),
         seed,
         backdrop=backdrop,
@@ -501,50 +480,46 @@ def render_image(
     view = _View(extent, width, margin)
     canvas = big.resize(view.size, Image.Resampling.LANCZOS)
 
-    sprite_scale = max(0.5, SPRITE_WORLD_SCALE * view.scale)
-    for thing in sorted(builder.things_to_add, key=lambda t: -t["y"]):
-        sprite_name = THING_SPRITES.get(str(thing["type"]))
-        if sprite_name is not None:
-            _paste_sprite(
-                canvas,
-                assets.sprite(sprite_name),
-                view(thing["x"], thing["y"]),
-                sprite_scale,
-            )
-
+    _draw_sprites(canvas, built, assets, view)
     draw = ImageDraw.Draw(canvas)
     if labels:
         font = _font(max(12, round(width / 75)))
-        for area_id, region in regions.items():
-            name = _area_name(builder, area_id)
-            if not name.startswith("Tuft"):
-                continue
-            # Put the badge just beyond the tuft, on the side facing away
-            # from the puff, so it never covers the tuft's sprites.
-            cx, cy = region.centroid.x, region.centroid.y
-            dist = math.hypot(cx, cy) or 1.0
-            reach = math.sqrt(region.area / math.pi) + LABEL_GAP
-            lx, ly = view(cx + cx / dist * reach, cy + cy / dist * reach)
-            text = name.replace("Tuft ", "T")
-            left, top, right, bottom = draw.textbbox(
-                (lx, ly), text, font=font, anchor="mm"
-            )
-            pad_x, pad_y = font.size * 0.55, font.size * 0.3
-            draw.rounded_rectangle(
-                (left - pad_x, top - pad_y, right + pad_x, bottom + pad_y),
-                radius=font.size,
-                fill=PANEL_FILL,
-                outline=PANEL_EDGE,
-                width=1,
-            )
-            draw.text((lx, ly), text, font=font, fill=LABEL_COLOR, anchor="mm")
-
+        for name, region in regions.items():
+            if name.startswith("Tuft"):
+                _draw_label(draw, view, region, name.replace("Tuft ", "T"), font)
     if title:
         font = _font(max(14, round(width / 55)))
         draw.text((margin, margin), title, font=font, fill=MUTED_TEXT, anchor="la")
     if legend:
         _draw_legend(canvas, assets, width)
     return canvas
+
+
+def _draw_sprites(canvas, built: BuiltMap, assets: DoomAssets, view: _View) -> None:
+    scale = max(0.5, SPRITE_WORLD_SCALE * view.scale)
+    for thing in sorted(built.data.things, key=lambda t: -t.y):
+        sprite_name = THING_SPRITES.get(ThingType(thing.type).name)
+        if sprite_name is not None:
+            sprite = assets.sprite(sprite_name)
+            _paste_sprite(canvas, sprite, view(thing.x, thing.y), scale)
+
+
+def _draw_label(draw, view: _View, region, text: str, font) -> None:
+    """A badge just beyond a tuft, on the side facing away from the puff."""
+    cx, cy = region.centroid.x, region.centroid.y
+    dist = math.hypot(cx, cy) or 1.0
+    reach = math.sqrt(region.area / math.pi) + LABEL_GAP
+    lx, ly = view(cx + cx / dist * reach, cy + cy / dist * reach)
+    left, top, right, bottom = draw.textbbox((lx, ly), text, font=font, anchor="mm")
+    pad_x, pad_y = font.size * 0.55, font.size * 0.3
+    draw.rounded_rectangle(
+        (left - pad_x, top - pad_y, right + pad_x, bottom + pad_y),
+        radius=font.size,
+        fill=PANEL_FILL,
+        outline=PANEL_EDGE,
+        width=1,
+    )
+    draw.text((lx, ly), text, font=font, fill=LABEL_COLOR, anchor="mm")
 
 
 def _draw_legend(canvas, assets: DoomAssets, width: int) -> None:
@@ -582,33 +557,32 @@ def _draw_legend(canvas, assets: DoomAssets, width: int) -> None:
         )
 
 
-def render_map(
-    builder: ProceduralMapBuilder,
-    output_path: str | Path,
-    iwad: str | Path,
-    title: str | None = None,
-) -> None:
+def render_map(seed: int, output_path: str | Path, iwad: str | Path) -> None:
     """Render one dandelion layout in the README style."""
-    image = render_image(builder, DoomAssets(iwad), title=title)
+    built = make_dandelion(seed).build()
+    title = f"dandelion  ·  seed {seed}"
+    image = render_image(built, DoomAssets(iwad), seed, title=title)
     image.convert("RGB").save(output_path, optimize=True)
 
 
-def render_seed_strip(builders, output_path: str | Path, iwad: str | Path) -> None:
+def render_seed_strip(output_path: str | Path, iwad: str | Path) -> None:
     """Render the same layout at several seeds, one panel per seed."""
     Image, ImageDraw, _, _ = _pil()
     assets = DoomAssets(iwad)
+    maps = {seed: make_dandelion(seed).build() for seed in SEEDS}
     # One square world window for every panel, so the seeds share a scale.
     reach = max(
-        max(abs(c) for c in unary_union(list(b.layout.regions().values())).bounds)
-        for _, b in builders
+        max(abs(c) for c in unary_union(list(_regions(built).values())).bounds)
+        for built in maps.values()
     )
     reach += 60
     extent = (-reach, -reach, reach, reach)
     panel_w, title_h = 1000, 56
     panels = [
         render_image(
-            builder,
+            built,
             assets,
+            seed,
             width=panel_w,
             margin=0,
             labels=False,
@@ -616,13 +590,13 @@ def render_seed_strip(builders, output_path: str | Path, iwad: str | Path) -> No
             extent=extent,
             backdrop=False,
         )
-        for _, builder in builders
+        for seed, built in maps.items()
     ]
     size = (panel_w * len(panels), title_h + panels[0].height)
     strip = _radial_background(size)
     draw = ImageDraw.Draw(strip)
     font = _font(30)
-    for k, ((seed, _), panel) in enumerate(zip(builders, panels)):
+    for k, (seed, panel) in enumerate(zip(maps, panels, strict=True)):
         strip.alpha_composite(panel, (k * panel_w, title_h))
         draw.text(
             (k * panel_w + panel_w / 2, title_h * 0.75),
@@ -659,26 +633,17 @@ def main() -> None:
             "--render and --strip need --iwad (or DOOMGEN_IWAD), e.g. freedoom2.wad"
         )
 
-    builder = build_dandelion(seed=args.seed)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    builder.build(str(args.output))
+    make_dandelion(args.seed).build().save(args.output)
     print(f"wrote {args.output}")
 
     if args.render:
         args.render.parent.mkdir(parents=True, exist_ok=True)
-        render_map(
-            builder, args.render, args.iwad, title=f"dandelion  ·  seed {args.seed}"
-        )
+        render_map(args.seed, args.render, args.iwad)
         print(f"wrote {args.render}")
 
     if args.strip:
-        builders = [(seed, build_dandelion(seed=seed)) for seed in SEEDS]
-        for seed, strip_builder in builders:
-            wad = OUTPUT_DIR / f"dandelion_seed_{seed}.wad"
-            strip_builder.build(str(wad))
-            print(f"wrote {wad}")
         args.strip.parent.mkdir(parents=True, exist_ok=True)
-        render_seed_strip(builders, args.strip, args.iwad)
+        render_seed_strip(args.strip, args.iwad)
         print(f"wrote {args.strip}")
 
 
