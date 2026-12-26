@@ -13,6 +13,7 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 - The common algorithms for generating levels, which can be combined freely. There are ways to find and link rooms, carve caves, make noise, spread things, grow missions, fit tiles and search for the best map. The [README](README.md#algorithms) lists them.
 - Hills with `Terrain`.
 - The name of a layout such as a maze stands for all of its rooms. `AreaGroup` gives other areas a name together.
+- `Encounters` puts monsters on a map that get stronger on the way to the exit, with the ammo and health to beat them. `EnoughAmmo` checks that on any map.
 - Batches of maps that get harder, with a manifest and a config for ViZDoom.
 - Maps can be saved as JSON, and there is a JSON schema for language models and editors.
 - Maps for GZDoom, Boom and vanilla Doom, not only for ViZDoom.

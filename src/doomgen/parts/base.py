@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
+from enum import IntEnum
 
 from doomgen.construction.areas import Name
 from doomgen.construction.finished import FinishedSite
@@ -11,6 +12,14 @@ from doomgen.construction.movement import Movement
 from doomgen.construction.site import Site
 from doomgen.problems import Owner
 from doomgen.storage import Storable
+
+
+class Turn(IntEnum):
+    """What a part waits for before it places things."""
+
+    FIRST = 0
+    AFTER_STARTS = 1
+    AFTER_KEYS = 2
 
 
 @dataclass(frozen=True)
@@ -21,9 +30,9 @@ class Part(Owner, Storable, is_base=True):
     """
 
     @property
-    def needs_starts(self) -> bool:
-        """Whether it populates the map after all parts that can place players."""
-        return False
+    def turn(self) -> Turn:
+        """When it populates the map."""
+        return Turn.FIRST
 
     def expand(self, seed: int) -> Sequence[Part]:
         """The parts that it stands for, by default only itself."""
@@ -85,7 +94,7 @@ def place_all(parts: Sequence[Part], site: Site) -> None:
     site.join_rest()
     for part in parts:
         part.split(site)
-    for part in sorted(parts, key=lambda part: part.needs_starts):
+    for part in sorted(parts, key=lambda part: part.turn):
         part.populate(site)
 
 

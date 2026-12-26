@@ -7,6 +7,7 @@ from doomgen.parts.blocks import MovingWall, SwingingDoor, WhenBlocked
 from doomgen.parts.bridges import Bridge
 from doomgen.parts.corridors import AutoPassage, Corridor, Ramp, Stairs
 from doomgen.parts.doorways import Door, Doorway, Lift, Window
+from doomgen.parts.encounters import Encounters, EnoughAmmo
 from doomgen.parts.fixtures import Exit, Fixture, Switch
 from doomgen.parts.goals import Reaches
 from doomgen.parts.keys import Key
@@ -48,6 +49,8 @@ __all__ = [
     "Tripwire",
     "Zone",
     "Reaches",
+    "Encounters",
+    "EnoughAmmo",
     "Opening",
     "Openings",
     "AutoPassage",
