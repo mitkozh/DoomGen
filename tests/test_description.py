@@ -17,6 +17,7 @@ from doomgen import (
     Exit,
     Key,
     Map,
+    MovingWall,
     Part,
     ScriptCode,
     SpawnSpots,
@@ -139,6 +140,12 @@ def test_a_picture_names_everything(plan):
     names = {title.text for title in picture.iter("{http://www.w3.org/2000/svg}title")}
 
     assert {*plan.areas, "IMP", "RED_KEYCARD"} <= names
+
+
+def test_pictures_show_moving_walls():
+    gate = MovingWall("gate", rect(100, 0, 32, 64))
+
+    assert "84,-32 " in Map((*PARTS, gate)).to_svg()
 
 
 class TestMarks:
