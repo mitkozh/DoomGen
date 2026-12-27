@@ -21,6 +21,7 @@ from doomgen import (
     Action,
     Activation,
     Area,
+    Balcony,
     Bridge,
     BuiltMap,
     CellularAutomaton,
@@ -47,6 +48,7 @@ from doomgen import (
     Prim,
     Ramp,
     Resources,
+    RoomGrid,
     Rooms,
     ScatteredThings,
     Script,
@@ -1025,3 +1027,34 @@ def test_weapons_do_the_damage_of_the_tables(weapon, tmp_path):
         assert game.damage_dealt / used == pytest.approx(
             table.damage / table.used, rel=0.25
         )
+
+
+@pytest.mark.parametrize("height", [24, 48, 96])
+def test_players_walk_up_a_balcony_and_jump_down(height, tmp_path):
+    built = Map(
+        (
+            Area("hall", rect(0, 0, 768, 640), ceiling=192),
+            Balcony("hall", height, near=(-380, 0)),
+            Thing("PLAYER1_START", 0, 0),
+        )
+    ).build()
+
+    with Game(built, tmp_path) as game:
+        assert game.walk(built.plan.path(game.position, "hall-balcony"))
+        assert game.height == height
+        assert game.walk([(0, 0)]) and game.height == 0
+        assert game.walk([(-336, 0)], tics=150) == (height <= MAX_STEP_HEIGHT)
+
+
+@pytest.mark.parametrize("gap", [0, 192])
+def test_players_get_to_rooms_at_other_heights(gap, tmp_path):
+    rooms = RoomGrid(3, 2, 384, gap=gap, climb=48, doors=0.5, height=192)
+    parts = rooms, Thing("PLAYER1_START", 0, 0)
+    level = Map(parts, seed=3)
+    built = level.build()
+    floors = {a.name: a.floor for a in level.expanded().parts if isinstance(a, Area)}
+
+    with Game(built, tmp_path) as game:
+        for room in rooms.rooms:
+            assert game.walk(built.plan.path(game.position, room), tics=2000)
+            assert game.height == floors[room]

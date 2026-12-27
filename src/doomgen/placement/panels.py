@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 
 import numpy as np
 import shapely
@@ -33,6 +33,22 @@ def find_panel(
             if region.covers(panel):
                 return panel
     return None
+
+
+def cut_panel(panel: Polygon, lengths: Sequence[float]) -> list[Polygon]:
+    """Pieces of a panel with these lengths along its wall, and the rest of it."""
+    start, end, *front, _ = map(Point, panel.exterior.coords)
+    back, front_line = LineString([start, end]), LineString(front[::-1])
+    cuts = [0, *itertools.accumulate(lengths), back.length]
+    ends = [
+        [
+            (round(point.x), round(point.y))
+            for line in (back, front_line)
+            for point in [line.interpolate(cut / back.length, normalized=True)]
+        ]
+        for cut in cuts
+    ]
+    return [Polygon([*one, *other[::-1]]) for one, other in itertools.pairwise(ends)]
 
 
 def find_stretches(

@@ -602,3 +602,53 @@ class TestGroups:
         parts = *empty, AreaGroup("all", "a"), ScatteredThings("IMP", "all")
 
         assert "'all' has no space" in {one.message for one in Map(parts).problems()}
+
+
+class TestHeights:
+    def test_rooms_climb_from_one_to_the_next(self):
+        grid = RoomGrid(5, 5, floors=(100,), climb=16)
+        parts = Map((grid,), seed=1).expanded().parts
+        floors = {part.name: part.floor for part in parts if isinstance(part, Area)}
+
+        assert floors[grid.room(0, 0)] == 100
+        assert len({*floors.values()}) > 2
+        assert all(floor % 16 == 100 % 16 for floor in floors.values())
+
+    def test_players_can_jump_down_drops_only(self):
+        maze = Maze(4, 4, climb=48, drops=1, height=256)
+        level = Map((maze, Thing("PLAYER1_START", 0, 0)), seed=2)
+        drops = [part for part in level.expanded().parts if isinstance(part, Opening)]
+
+        assert level.problems() == ()
+        assert drops
+        for drop in drops:
+            there, back = (
+                level.plan().distance(*ends)
+                for ends in ((drop.start, drop.end), (drop.end, drop.start))
+            )
+            assert there < back
+
+    def test_no_drop_leads_around_a_lock(self):
+        locked = 0
+        for seed in range(12):
+            maze = Maze(4, 4, climb=48, drops=1, height=256, locks=("RED",))
+            parts = Map((maze,), seed=seed).expanded().parts
+            ways = [part for part in parts if isinstance(part, (AutoPassage, Opening))]
+            open_ways = nx.Graph((way.start, way.end) for way in ways)
+            open_ways.add_nodes_from(maze.rooms)
+            for door in parts:
+                if isinstance(door, Door):
+                    locked += 1
+                    assert not nx.has_path(open_ways, door.start, door.end)
+        assert locked
+
+    @pytest.mark.parametrize("seed", range(4))
+    def test_stairs_can_have_a_locked_door(self, seed):
+        rooms = RoomGrid(3, 3, 384, gap=192, climb=64, height=256, locks=("RED",))
+        mission = MissionGraph(
+            (Link("a", "b", lock="BLUE"), Link("b", "c", switch="b")), climb=64
+        )
+
+        for layout, start in ((rooms, "room 0 0"), (mission, "a")):
+            level = Map((layout, ScatteredThings("PLAYER1_START", start)), seed=seed)
+            assert level.problems() == ()

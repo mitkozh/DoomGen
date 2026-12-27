@@ -2,21 +2,42 @@
 
 from __future__ import annotations
 
+import math
 from abc import abstractmethod
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
-from shapely.geometry import Point, Polygon
+from shapely.geometry import Point as ShapelyPoint
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
 
-from doomgen.construction.areas import AreaConfig, Name, Style
+from doomgen.algorithms.randomness import stable_rng
+from doomgen.construction.areas import AreaConfig, Name, Point, Style
 from doomgen.construction.site import Site
-from doomgen.defaults import DETAIL_MARGIN
-from doomgen.engine.limits import PLAYER_RADIUS, Distance, Height, Length
+from doomgen.defaults import (
+    BALCONY_DEPTH,
+    BALCONY_HEIGHT,
+    BALCONY_LENGTH,
+    BALCONY_TEXTURE,
+    DETAIL_MARGIN,
+    STEP_DEPTH,
+    STEP_TEXTURE,
+)
+from doomgen.engine.limits import (
+    MAX_STEP_HEIGHT,
+    PLAYER_HEIGHT,
+    PLAYER_RADIUS,
+    Distance,
+    Height,
+    Length,
+)
 from doomgen.geometry.insets import inset
+from doomgen.geometry.stairs import step_heights
 from doomgen.parts.base import Named
 from doomgen.parts.inlays import add_pieces
-from doomgen.shapes import rect
+from doomgen.placement.panels import cut_panel, find_panel
+from doomgen.shapes import polygonal, rect
 
 
 @dataclass(frozen=True)
@@ -107,7 +128,7 @@ class Columns(Detail):
         middle = inset(site.plan.region(self.area), self.margin + self.size / 2)
         if middle is None:
             return
-        corners = [*map(Point, middle.exterior.coords)]
+        corners = [*map(ShapelyPoint, middle.exterior.coords)]
         shortest = min(start.distance(end) for start, end in pairwise(corners))
         if shortest < 2 * self.size + 2 * PLAYER_RADIUS:
             return
@@ -116,3 +137,60 @@ class Columns(Detail):
             around = outline.buffer(2 * PLAYER_RADIUS)
             if not any(around.intersects(taken) for taken in site.obstacles):
                 yield outline
+
+
+@dataclass(frozen=True)
+class Balcony(Detail):
+    """Raises the floor along a wall of a room, with steps that lead up.
+
+    Players can jump down everywhere. The first step is an area called like the part
+    with `/1`, and so on. Without a `style`, there is metal at the front.
+    """
+
+    height: Length = BALCONY_HEIGHT
+    """Above the floor of the area."""
+    length: Length = BALCONY_LENGTH
+    """Along the wall, without the steps."""
+    depth: Length = BALCONY_DEPTH
+    near: Point | None = field(default=None, kw_only=True)
+    """It goes to the closest wall with space; without it, the seed picks one."""
+
+    @property
+    def hint(self) -> str:
+        return "Make it smaller, or give the room longer walls."
+
+    def build(self, site: Site) -> bool:
+        area = site.plan.config(self.area)
+        if area.floor + self.height + PLAYER_HEIGHT > area.ceiling:
+            return False
+        count = math.ceil(self.height / MAX_STEP_HEIGHT) - 1
+        width = self.length + count * STEP_DEPTH
+        panel = self._find_panel(site, width)
+        if panel is None:
+            return False
+        steps = replace(area.style, lower_texture=STEP_TEXTURE)
+        balcony = self.style or replace(area.style, lower_texture=BALCONY_TEXTURE)
+        top = area.floor + self.height
+        names = [
+            *(f"{self.name}/{number}" for number in range(1, count + 1)),
+            self.name,
+        ]
+        floors = [*step_heights(area.floor, top, count), top]
+        outlines = cut_panel(panel, [STEP_DEPTH] * count)
+        styles = [*(steps for _ in range(count)), balcony]
+        for name, floor, outline, style in zip(
+            names, floors, outlines, styles, strict=True
+        ):
+            piece = replace(area, floor=floor, style=style)
+            site.inlay(self, name, self.area, outline, piece)
+        return True
+
+    def _find_panel(self, site: Site, width: int) -> Polygon | None:
+        """A place along a wall that is in nobody's way."""
+        region = site.plan.region(self.area)
+        walls = site.walls(self.area)
+        taken = [region.boundary.difference(walls.buffer(1)), *site.obstacles]
+        around = unary_union(taken).buffer(2 * PLAYER_RADIUS, join_style="mitre")
+        space = polygonal(region.difference(around))
+        rng = stable_rng(site.seed, "balcony", self.area)
+        return find_panel(space, walls, width, self.depth, self.near, rng)
