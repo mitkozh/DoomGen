@@ -39,6 +39,13 @@ class Part(Owner, Storable, is_base=True):
         """When it populates the map."""
         return Turn.FIRST
 
+    def alternatives(self) -> Sequence[Sequence[Part]]:
+        """What can take its place if it does not work, the most similar first.
+
+        An empty one means that the map can do without it.
+        """
+        return ()
+
     def expand(self, seed: int) -> Sequence[Part]:
         """The parts that it stands for, by default only itself."""
         return (self,)

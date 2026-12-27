@@ -20,6 +20,7 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 - Paths keep away from ledges that players would get stuck at.
 - Batches of maps that get harder, with a manifest and a config for ViZDoom.
 - `Batch.stream` makes maps in the background while agents train.
+- `repair` changes the parts of a map that do not work.
 - Maps can be saved as JSON, and there is a JSON schema for language models and editors.
 - Maps for GZDoom, Boom and vanilla Doom, not only for ViZDoom.
 - Storeys above each other in GZDoom, with `Shaft` and `Elevator`.

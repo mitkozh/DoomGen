@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
 
 from doomgen.construction.areas import (
     AreaConfig,
@@ -18,7 +19,7 @@ from doomgen.construction.borders import Border, WindowBorder
 from doomgen.construction.site import Site
 from doomgen.defaults import GRATE_TEXTURE, PASSAGE_WIDTH
 from doomgen.engine.actions import Action, Activation, Trigger
-from doomgen.engine.limits import PLAYER_RADIUS, Height, Length, Number
+from doomgen.engine.limits import MAP_MAX_COORD, PLAYER_RADIUS, Height, Length, Number
 from doomgen.engine.specials import LinedefFlags
 from doomgen.geometry.free_space import free_space
 from doomgen.parts.base import Named, Part
@@ -53,12 +54,26 @@ class Passage(Named):
     def default_name(self) -> str:
         return f"{self.start}-{self.end}"
 
+    def alternatives(self) -> Sequence[Sequence[Part]]:
+        """Other passages to try, and last of all no passage."""
+        return [*self.variants(), ()]
+
+    def variants(self) -> Sequence[Sequence[Part]]:
+        """Other passages between the same areas."""
+        return ()
+
 
 @dataclass(frozen=True)
 class WidePassage(Passage):
     """A passage that can be wide or narrow."""
 
     width: Length = PASSAGE_WIDTH
+
+    def variants(self) -> Sequence[Sequence[Part]]:
+        widths = min(self.width * 3 // 2, MAP_MAX_COORD), max(self.width * 3 // 4, 1)
+        return [
+            (replace(self, width=width),) for width in widths if width != self.width
+        ]
 
 
 @dataclass(frozen=True)

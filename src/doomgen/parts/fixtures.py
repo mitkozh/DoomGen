@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -45,6 +46,10 @@ class Fixture(Named):
     action: Action = field(kw_only=True)
     trigger: Trigger = field(kw_only=True)
     texture: str = field(kw_only=True)
+
+    def alternatives(self) -> Sequence[Sequence[Part]]:
+        """The same at the closest spot with space."""
+        return [[replace(self, at=None, near=self.at)]] if self.at else []
 
     @abstractmethod
     def config(self, area: AreaConfig) -> AreaConfig:

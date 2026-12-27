@@ -99,6 +99,8 @@ Door hall-vault: the areas do not touch. Use a Corridor or Stairs.
 Area vault: cannot be reached by a player.
 ```
 
+`repair` can fix some mistakes on its own. It gives a corridor another width, for example, or leaves out a shortcut that does not fit.
+
 ## What you can use
 
 

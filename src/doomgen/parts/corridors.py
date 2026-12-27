@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from doomgen.construction.areas import AreaConfig, Style
@@ -15,6 +16,7 @@ from doomgen.engine.limits import MAX_STEP_HEIGHT, STEEPEST_SLOPE, Count
 from doomgen.geometry.ramps import RampPieces, cut_ramp
 from doomgen.geometry.routing import CorridorRoute
 from doomgen.geometry.stairs import StairCutter, step_heights
+from doomgen.parts.base import Part
 from doomgen.parts.doorways import Lift
 from doomgen.parts.passages import Connector, Opening, Passage, WidePassage
 
@@ -48,6 +50,10 @@ class Stairs(WidePassage):
         lower_texture=STEP_TEXTURE,
         upper_texture=STEP_TEXTURE,
     )
+
+    def variants(self) -> Sequence[Sequence[Part]]:
+        """Also a corridor with a lift at its end, which takes less space."""
+        return [*super().variants(), _with_lift(self)]
 
     def join(self, site: Site) -> None:
         route = _find_route(self, site)
@@ -126,6 +132,10 @@ class AutoPassage(WidePassage):
     style: Style = Style()
     """That of a corridor."""
 
+    def variants(self) -> Sequence[Sequence[Part]]:
+        """Also a corridor with a lift at its end, which takes less space."""
+        return [*super().variants(), _with_lift(self)]
+
     def door_ends(self, is_level: bool) -> tuple[str, str]:
         """The two areas to put a door between.
 
@@ -145,6 +155,12 @@ class AutoPassage(WidePassage):
         else:
             passage = Stairs(*ends, self.width, _count_steps(start, end))
         replace(passage, name=self.name).join(site)
+
+
+def _with_lift(passage: WidePassage) -> Sequence[Part]:
+    """A corridor and a lift in place of another passage."""
+    corridor = Corridor(passage.start, passage.end, passage.width, name=passage.name)
+    return corridor, Lift(passage.name, passage.end, passage.width)
 
 
 def _count_steps(start: AreaConfig, end: AreaConfig) -> int:
