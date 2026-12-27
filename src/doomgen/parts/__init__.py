@@ -20,7 +20,7 @@ from doomgen.parts.shafts import Elevator, Shaft
 from doomgen.parts.skies import Skybox
 from doomgen.parts.teleporters import Teleporter
 from doomgen.parts.terrain import Terrain
-from doomgen.parts.themes import CAVES, HELL, TECH_BASE, Theme
+from doomgen.parts.themes import CAVES, HELL, TECH_BASE, Theme, ThemeRegions
 from doomgen.parts.things import ScatteredThings, SpawnSpots, Thing
 from doomgen.parts.walls import Horizon, Mirror, Wall
 from doomgen.parts.zones import Tripwire, Zone
@@ -34,6 +34,7 @@ __all__ = [
     "Void",
     "Style",
     "Theme",
+    "ThemeRegions",
     "TECH_BASE",
     "HELL",
     "CAVES",
