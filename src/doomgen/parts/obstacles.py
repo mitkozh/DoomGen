@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 
 from shapely.geometry import Point
 
@@ -12,7 +13,7 @@ from doomgen.construction.site import Site
 from doomgen.defaults import SPOT_SPACING
 from doomgen.engine.limits import Count, Distance, Height
 from doomgen.geometry.free_space import free_space
-from doomgen.parts.base import Named
+from doomgen.parts.base import Named, Part
 from doomgen.parts.inlays import add_pieces
 from doomgen.placement.obstacles import (
     ObstacleKind,
@@ -52,6 +53,11 @@ class Obstacles(Named):
     @property
     def default_name(self) -> str:
         return f"{self.area}-obstacle"
+
+    def alternatives(self) -> Sequence[Sequence[Part]]:
+        """Fewer of them, or none."""
+        half = self.count // 2
+        return [[replace(self, count=half)], []] if half else [[]]
 
     def shape(self, site: Site) -> None:
         site.group(self, self.name)

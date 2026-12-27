@@ -14,9 +14,7 @@ Rule: TypeAlias = Callable[[MapPlan], bool]
 
 def is_valid(candidate: Map, rules: Iterable[Rule] = ()) -> bool:
     """Whether a map has no errors and follows all rules."""
-    if any(problem.is_error for problem in candidate.problems()):
-        return False
-    return all(rule(candidate.plan()) for rule in rules)
+    return not candidate.errors() and all(rule(candidate.plan()) for rule in rules)
 
 
 def first_valid(

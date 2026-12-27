@@ -52,6 +52,14 @@ class Map(Storable):
         """All errors and warnings, without raising."""
         return self._problems
 
+    def errors(self) -> tuple[Problem, ...]:
+        """The problems for which `build` raises."""
+        return tuple(problem for problem in self.problems() if problem.is_error)
+
+    def culprits(self) -> list[object]:
+        """What the errors are about, such as parts of the `expanded` map."""
+        return [self._site.problems.source(error) for error in self.errors()]
+
     def plan(self) -> MapPlan:
         """Where everything is and how players get there, even if there are errors."""
         return self._plan

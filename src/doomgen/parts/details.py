@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from abc import abstractmethod
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
@@ -34,7 +34,7 @@ from doomgen.engine.limits import (
 )
 from doomgen.geometry.insets import inset
 from doomgen.geometry.stairs import step_heights
-from doomgen.parts.base import Named
+from doomgen.parts.base import Named, Part
 from doomgen.parts.inlays import add_pieces
 from doomgen.placement.panels import cut_panel, find_panel
 from doomgen.shapes import polygonal, rect
@@ -59,6 +59,9 @@ class Detail(Named, is_base=True):
     def split(self, site: Site) -> None:
         if site.has_space(self, self.area) and not self.build(site):
             site.error(self, "found no space", self.hint)
+
+    def alternatives(self) -> Sequence[Sequence[Part]]:
+        return [[]]
 
     @property
     def hint(self) -> str:

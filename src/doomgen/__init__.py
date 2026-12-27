@@ -76,6 +76,7 @@ from doomgen.map import (
     MapPlan,
     ProceduralMapBuilder,
     first_valid,
+    repair,
     write_wad,
 )
 from doomgen.parts import (
@@ -158,6 +159,7 @@ __all__ = [
     "BuiltMap",
     "ProceduralMapBuilder",
     "first_valid",
+    "repair",
     "write_wad",
     "read_map",
     "Batch",
