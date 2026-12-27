@@ -197,6 +197,8 @@ game.set_window_visible(False)
 game.init()
 ```
 
+`batch.stream("mazes")` makes the next maps in the background while an agent plays. [`examples/endless_maps.py`](https://github.com/mitkozh/DoomGen/blob/main/examples/endless_maps.py) shows a training loop with a new map in every episode.
+
 ## Language models
 
 Language models can make maps too. They do not have to write Python for that. They write a map as JSON, and DoomGen turns it into a real one.

@@ -85,6 +85,7 @@ from doomgen.engine.specials import LinedefFlags, SectorSpecial
 from doomgen.engine.tables import GENERIC_ACTIONS, WEAPONS
 from doomgen.engine.things import ENGINE_THINGS, PLAYER_STARTS
 from examples.dandelion import make_dandelion
+from examples.endless_maps import make_batch, play
 from examples.geometry_styles import with_style
 
 pytest.importorskip("vizdoom")
@@ -841,6 +842,13 @@ def test_a_config_loads_the_map_with_its_script_variables(tmp_path):
     assert game.get_episode_timeout() == 70
     assert game.get_state().game_variables.tolist() == [100, 42]
     game.close()
+
+
+def test_an_agent_gets_a_new_maze_in_every_episode():
+    episodes = [*play(make_batch(), episodes=2, workers=1)]
+
+    assert len(episodes) == 2
+    assert all(reward in (0, 1) for _, reward in episodes)
 
 
 @pytest.mark.filterwarnings("ignore:.*cannot be reached")

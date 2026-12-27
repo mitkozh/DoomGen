@@ -19,6 +19,7 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 - Rooms of a layout can `climb` from one to the next, with `drops` where players can only jump down. Doors and locks also work before stairs.
 - Paths keep away from ledges that players would get stuck at.
 - Batches of maps that get harder, with a manifest and a config for ViZDoom.
+- `Batch.stream` makes maps in the background while agents train.
 - Maps can be saved as JSON, and there is a JSON schema for language models and editors.
 - Maps for GZDoom, Boom and vanilla Doom, not only for ViZDoom.
 - Storeys above each other in GZDoom, with `Shaft` and `Elevator`.
