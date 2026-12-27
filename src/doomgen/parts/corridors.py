@@ -126,6 +126,13 @@ class AutoPassage(WidePassage):
     style: Style = Style()
     """That of a corridor."""
 
+    def door_ends(self, is_level: bool) -> tuple[str, str]:
+        """The two areas to put a door between.
+
+        In a corridor, the door is at the end. With stairs, it is before the first step.
+        """
+        return (self.name, self.end) if is_level else (self.start, f"{self.name}/1")
+
     def join(self, site: Site) -> None:
         start, end = site.plan.config(self.start), site.plan.config(self.end)
         is_level = abs(start.floor - end.floor) <= MAX_STEP_HEIGHT

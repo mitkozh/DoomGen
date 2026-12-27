@@ -5,9 +5,11 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+from shapely.geometry import LineString
 
 from doomgen import (
     BSP,
+    Balcony,
     CellularAutomaton,
     Columns,
     Door,
@@ -145,3 +147,46 @@ def test_a_skylight_is_brighter():
     light = built.data.sectors[built.sector_indices["hall-skylight"]]
     assert light.ceiling_texture == "F_SKY1"
     assert light.light_level > 100
+
+
+@pytest.mark.parametrize("height, steps", [(24, 0), (48, 1), (72, 2)])
+def test_balconies_have_the_steps_that_they_need(height, steps):
+    level = make(replace(HALL, ceiling=192), Balcony("hall", height), START)
+
+    names = {area for area in level.plan().areas if "balcony" in area}
+    floors = [level._site.plan.config(name).floor for name in names]
+
+    assert level.problems() == ()
+    assert len(names) == steps + 1
+    assert max(floors) == height
+
+
+def test_balconies_leave_passages_free():
+    door = Door("hall", "depot")
+
+    for seed in range(8):
+        level = make(HALL, DEPOT, door, Balcony("hall", 48), START, seed=seed)
+        plan = level.plan()
+        assert level.problems() == ()
+        assert (
+            plan.region("hall-balcony").distance(plan.region("hall-depot"))
+            >= 2 * PLAYER_RADIUS
+        )
+
+
+def test_a_balcony_needs_headroom():
+    assert found(HALL, Balcony("hall", 100), START) == [
+        "Balcony hall-balcony: found no space"
+    ]
+
+
+def test_paths_do_not_touch_a_ledge():
+    balcony = Balcony("hall", 48, near=(HALL.outline.bounds[0], 0))
+    plan = make(HALL, balcony, START).plan()
+
+    up = LineString(plan.path("hall", "hall-balcony"))
+    down = plan.distance("hall-balcony", "hall")
+
+    foot = up.intersection(plan.region("hall"))
+    assert foot.distance(plan.region("hall-balcony")) >= PLAYER_RADIUS - 1
+    assert down < up.length

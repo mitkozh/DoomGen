@@ -18,7 +18,7 @@ from doomgen.defaults import (
 )
 from doomgen.engine.limits import MAX_LIGHT, Share
 from doomgen.parts.base import Part
-from doomgen.parts.details import Columns, Detail, Inset
+from doomgen.parts.details import Balcony, Columns, Detail, Inset
 from doomgen.storage import InvalidValue, Matches
 
 
@@ -39,6 +39,7 @@ DETAILS: dict[str, Callable[[str, Style], Detail]] = {
     "stage": lambda room, _: Inset(room, floor=STAGE_HEIGHT),
     "pit": lambda room, _: Inset(room, floor=-STAGE_HEIGHT),
     "columns": lambda room, _: Columns(room),
+    "balcony": lambda room, _: Balcony(room),
 }
 """What there is for a room, given its name and style."""
 
@@ -49,7 +50,7 @@ DetailKind: TypeAlias = Annotated[
 
 @dataclass(frozen=True)
 class RoomDetails(Part):
-    """Gives rooms a skylight, a lamp, a stage, a pit or columns.
+    """Gives rooms a skylight, a lamp, a stage, a pit, columns or a balcony.
 
     The seed picks one for each. Rooms that are too small or that do something
     special stay as they are.

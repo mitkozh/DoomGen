@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import math
+from collections import defaultdict
+from collections.abc import Collection
 from functools import cached_property, lru_cache
 from typing import TypeAlias
+
+from shapely.ops import unary_union
 
 from doomgen.construction.movement import Floor, Movement
 from doomgen.construction.state import SiteState
 from doomgen.engine.limits import PLAYER_RADIUS
-from doomgen.geometry.free_space import walkable_space
+from doomgen.geometry.free_space import swept, walkable_space
 from doomgen.placement.nav_mesh import Jump, NavMesh, Stop, length_of
 from doomgen.problems import UnknownName
-from doomgen.shapes import XY, Region
+from doomgen.shapes import XY, Region, overlap, polygonal
 
 Place: TypeAlias = XY | str
 """A point, an area for its center, or a thing by its `tid` or kind."""
@@ -82,12 +86,31 @@ class Walks:
             for floor in floors
             if floor.area == way.start
         ]
+        steps = set(self._movement.steps)
         return NavMesh(
             self.space,
             {floor: regions[floor.area] for floor in floors},
-            set(self._movement.steps),
+            steps,
             jumps,
+            self._find_ledges(steps),
         )
+
+    def _find_ledges(
+        self, steps: Collection[tuple[Floor, Floor]]
+    ) -> dict[Floor, Region]:
+        """Where players would touch a floor that they can only jump down from."""
+        layout = self._site.plan.layout
+        found: defaultdict[Floor, list[Region]] = defaultdict(list)
+        ways_in = {(start, end.area) for start, end in steps}
+        for upper, lower in steps:
+            if (lower, upper.area) not in ways_in:
+                border = layout.shared_boundary(upper.area, lower.area)
+                if not border.is_empty:
+                    found[lower].append(swept(border, PLAYER_RADIUS))
+        return {
+            floor: overlap(layout.region(floor.area), polygonal(unary_union(strips)))
+            for floor, strips in found.items()
+        }
 
 
 @lru_cache(maxsize=1)

@@ -14,7 +14,7 @@ import shapely
 from numpy.typing import NDArray
 from scipy.sparse import csr_array, vstack
 from scipy.sparse.csgraph import dijkstra
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
@@ -44,6 +44,12 @@ class Stop(NamedTuple):
     point: XY
     any_floor: bool = False
     """Whether every floor at the point will do, instead of only the lowest."""
+
+
+class _Ledge(NamedTuple, Generic[FloorT]):
+    """The strip of a floor below one that players can only jump down from."""
+
+    floor: FloorT
 
 
 class _Gate(NamedTuple):
@@ -93,17 +99,32 @@ class NavMesh(Generic[FloorT]):
         floors: Mapping[FloorT, Region],
         steps: Collection[tuple[FloorT, FloorT]],
         jumps: Iterable[Jump[FloorT]] = (),
+        ledges: Mapping[FloorT, Region] | None = None,
     ):
         """Players can be in the `space` and take the `steps` from floor to floor.
 
-        Points are on the first of the `floors` that is there.
+        Points are on the first of the `floors` that is there. The `ledges` are the
+        parts of floors that are too close to a higher one. Players only get there
+        when they jump down.
         """
-        self._triangles, self._owners = _triangulate(space, floors)
+        ledges = ledges or {}
+        parts: dict[FloorT | _Ledge[FloorT], Region] = {
+            floor: region.difference(ledges.get(floor, Polygon()))
+            for floor, region in floors.items()
+        }
+        parts |= {_Ledge(floor): region for floor, region in ledges.items()}
+        self._triangles, self._owners = _triangulate(space, parts)
         self._tree = STRtree(self._triangles)
         self._gates: list[_Gate] = []
         self._walks: defaultdict[int, list[int]] = defaultdict(list)
         self._jumps: defaultdict[int, list[int]] = defaultdict(list)
-        self._link_triangles(steps)
+        drops = {
+            (start, _Ledge(end))
+            for start, end in steps
+            if end in ledges and (end, start) not in steps
+        }
+        exits = {(_Ledge(floor), floor) for floor in ledges}
+        self._link_triangles({*steps} | drops | exits)
         for jump in jumps:
             self._add_jump(jump)
         points = [gate.points for gate in self._gates]
@@ -122,7 +143,9 @@ class NavMesh(Generic[FloorT]):
         walks = [
             self._legs_between(start.point, first, end.point, last)
             for first in self._triangles_at(start)
-            for last in self._triangles_at(end)
+            for last in map(
+                self._leave_ledge, self._triangles_at(end), itertools.repeat(end)
+            )
         ]
         return min(filter(None, walks), key=length_of, default=[])
 
@@ -143,7 +166,18 @@ class NavMesh(Generic[FloorT]):
             return found[:1]
         return list({self._owners[number]: number for number in found}.values())
 
-    def _link_triangles(self, steps: Collection[tuple[FloorT, FloorT]]) -> None:
+    def _leave_ledge(self, triangle: int, stop: Stop) -> int:
+        """The closest triangle from which players touch a stop below a ledge."""
+        owner = self._owners[triangle]
+        if not isinstance(owner, _Ledge):
+            return triangle
+        others = [n for n, one in enumerate(self._owners) if one == owner.floor]
+        if not others:
+            return triangle
+        distances = shapely.distance(self._triangles[others], Point(stop.point))
+        return others[int(distances.argmin())]
+
+    def _link_triangles(self, steps: Collection[tuple[Hashable, Hashable]]) -> None:
         sides: defaultdict[tuple[XY, XY], list[int]] = defaultdict(list)
         for number, triangle in enumerate(self._triangles):
             corners = shapely.get_coordinates(triangle).tolist()

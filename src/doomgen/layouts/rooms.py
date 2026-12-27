@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
@@ -16,14 +16,23 @@ from doomgen.algorithms.partitions import BSP, Partition
 from doomgen.algorithms.randomness import stable_rng
 from doomgen.construction.areas import NewName, Style
 from doomgen.construction.site import Site
-from doomgen.defaults import CEILING_HEIGHT, PASSAGE_WIDTH
-from doomgen.engine.limits import MAX_STEP_HEIGHT, Height, Length, Number, Share
+from doomgen.defaults import CEILING_HEIGHT, PASSAGE_WIDTH, STEP_DEPTH
+from doomgen.engine.limits import (
+    MAX_STEP_HEIGHT,
+    PLAYER_HEIGHT,
+    Height,
+    Length,
+    Number,
+    Share,
+)
 from doomgen.engine.locks import Lock, use_name
+from doomgen.layouts.heights import climb
 from doomgen.parts.area import Area, AreaGroup
 from doomgen.parts.base import Part
-from doomgen.parts.corridors import AutoPassage, Corridor
+from doomgen.parts.corridors import AutoPassage
 from doomgen.parts.doorways import Door, Doorway
 from doomgen.parts.keys import Key
+from doomgen.parts.passages import Opening
 from doomgen.shapes import polygonal, polygons
 from doomgen.storage import InvalidValue
 
@@ -62,7 +71,11 @@ class RoomLayout(Part, is_base=True):
     locks: tuple[str, ...] = field(default=(), kw_only=True)
     """Locks such as `RED`. Each gets a key and a door that is the only way in."""
     floors: tuple[Height, ...] = field(default=(0,), kw_only=True)
-    """Each room gets one of these."""
+    """Each room gets one of these, or only the first room with a `climb`."""
+    climb: Number = field(default=0, kw_only=True)
+    """How much higher or lower a room can be than the one before it."""
+    drops: Share = field(default=0, kw_only=True)
+    """Share of the other neighbours without a gap where players can jump down."""
     height: Length = field(default=CEILING_HEIGHT, kw_only=True)
     """From the floor of a room to its ceiling."""
     style: Style = field(default=Style(), kw_only=True)
@@ -96,24 +109,28 @@ class RoomLayout(Part, is_base=True):
             pair: round(outlines[pair[0]].distance(outlines[pair[1]]), 3)
             for pair in (*joined, *extra)
         }
+        floors = self._pick_floors(outlines, joined, rng)
+        for pair in extra:
+            if distances[pair] and not _has_room_for_steps(pair, floors, self.gap):
+                del distances[pair]
         # Longer corridors can go around shorter ones, but not the other way.
         pairs = sorted(distances, key=distances.__getitem__)
-        floors = {name: int(rng.choice(self.floors)) for name in outlines}
         rooms = [
             Area(name, outline, floors[name], floors[name] + self.height, self.style)
             for name, outline in outlines.items()
         ]
-        level = [
-            pair
-            for pair in pairs
-            if abs(floors[pair[0]] - floors[pair[1]]) <= MAX_STEP_HEIGHT
-        ]
-        with_door = {pair for pair in pairs if rng.random() < self.doors} & {*level}
-        locked = self._pick_locks(pairs, level, rng)
+        level = {pair for pair in pairs if _rise(pair, floors) <= MAX_STEP_HEIGHT}
+        # A lift has no space for a door.
+        possible = [pair for pair in pairs if pair in level or distances[pair]]
+        with_door = {pair for pair in pairs if rng.random() < self.doors} & {*possible}
+        apart = [pair for pair in neighbours if pair not in distances]
+        drops = self._pick_drops(outlines, apart, floors, rng)
+        locked = self._pick_locks([*pairs, *drops], possible, rng)
         framed = {
             pair
-            for pair in level
-            if self.frames and not distances[pair] and rng.random() < self.frames
+            for pair in pairs
+            if self.frames and pair in level and not distances[pair]
+            if rng.random() < self.frames
         }
         ways = [
             part
@@ -121,11 +138,13 @@ class RoomLayout(Part, is_base=True):
             for part in self._connect(
                 pair,
                 is_apart=distances[pair] > 0,
+                is_level=pair in level,
                 has_frame=pair in framed,
                 has_door=pair in with_door or pair in locked,
                 lock=locked.get(pair),
             )
         ]
+        ways += [Opening(*pair) for pair in drops]
         ways.sort(key=lambda part: isinstance(part, Door))
         group = AreaGroup(self.name, tuple(outlines))
         return [*rooms, *ways, *(Key(lock) for lock in locked.values()), group]
@@ -140,36 +159,73 @@ class RoomLayout(Part, is_base=True):
         pair: Pair,
         *,
         is_apart: bool,
+        is_level: bool,
         has_frame: bool,
         has_door: bool,
         lock: str | None,
     ) -> list[Part]:
-        """The passage between two rooms, and the door in it or at its end."""
+        """The passage between two rooms, and the door in it or at one of its ends."""
         name = "-".join(pair)
-        if has_frame and not has_door:
-            return [Doorway(*pair, self.width, self.style, name=name)]
-        if not has_door:
-            return [AutoPassage(*pair, self.width, self.style, name=name)]
-        if not is_apart:
+        if has_door and not is_apart:
             return [Door(*pair, self.width, lock=lock, name=name)]
+        if has_frame:
+            return [Doorway(*pair, self.width, self.style, name=name)]
+        passage = AutoPassage(*pair, self.width, self.style, name=name)
+        if not has_door:
+            return [passage]
+        door = Door(*passage.door_ends(is_level), self.width, lock=lock)
+        return [passage, door]
+
+    def _pick_floors(
+        self,
+        outlines: Collection[str],
+        pairs: Collection[Pair],
+        rng: np.random.Generator,
+    ) -> dict[str, int]:
+        """Any of the floors for every room, or one close to that of the last room."""
+        if self.climb:
+            first = int(rng.choice(self.floors))
+            return climb(outlines, pairs, self.climb, rng, first)
+        return {name: int(rng.choice(self.floors)) for name in outlines}
+
+    def _pick_drops(
+        self,
+        outlines: Mapping[str, Polygon],
+        pairs: Collection[Pair],
+        floors: Mapping[str, int],
+        rng: np.random.Generator,
+    ) -> list[Pair]:
+        """Some of the neighbours that are not joined, the higher one first."""
+        highest = self.height - PLAYER_HEIGHT
         return [
-            Corridor(*pair, self.width, self.style, name=name),
-            Door(name, pair[1], self.width, lock=lock),
+            pair if floors[pair[0]] > floors[pair[1]] else pair[::-1]
+            for pair in pairs
+            if self.drops and MAX_STEP_HEIGHT < _rise(pair, floors) <= highest
+            if outlines[pair[0]].intersection(outlines[pair[1]]).length
+            >= 2 * self.width
+            if rng.random() < self.drops
         ]
 
     def _pick_locks(
-        self, pairs: Collection[Pair], level: Sequence[Pair], rng: np.random.Generator
+        self, ways: Collection[Pair], possible: Sequence[Pair], rng: np.random.Generator
     ) -> dict[Pair, str]:
         """Passages that rooms cannot do without, each with its lock."""
         if not self.locks:
             return {}
-        only_ways = {frozenset(pair) for pair in nx.bridges(nx.Graph(pairs))}
-        possible = [pair for pair in level if frozenset(pair) in only_ways]
-        order = rng.permutation(len(possible)).tolist()
+        only_ways = {frozenset(pair) for pair in nx.bridges(nx.Graph(ways))}
+        found = [pair for pair in possible if frozenset(pair) in only_ways]
+        order = rng.permutation(len(found)).tolist()
         return {
-            possible[index]: lock
-            for index, lock in zip(order, self.locks, strict=False)
+            found[index]: lock for index, lock in zip(order, self.locks, strict=False)
         }
+
+
+def _has_room_for_steps(pair: Pair, floors: Mapping[str, int], gap: int) -> bool:
+    return _rise(pair, floors) / MAX_STEP_HEIGHT * STEP_DEPTH <= gap
+
+
+def _rise(pair: Pair, floors: Mapping[str, int]) -> int:
+    return abs(floors[pair[0]] - floors[pair[1]])
 
 
 @dataclass(frozen=True)

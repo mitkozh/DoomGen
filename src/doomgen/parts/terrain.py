@@ -13,13 +13,11 @@ from doomgen.algorithms.noise import Noise, PerlinNoise
 from doomgen.algorithms.randomness import stable_rng
 from doomgen.construction.areas import Name
 from doomgen.construction.site import Site
+from doomgen.defaults import STEP_DEPTH
 from doomgen.engine.limits import MAX_STEP_HEIGHT, Length
 from doomgen.parts.base import Named
 from doomgen.shapes import Region, polygonal, snap
 from doomgen.storage import AtLeast, Between
-
-LEDGE = 32
-"""How wide every step is at least, so that players can walk up."""
 
 
 @dataclass(frozen=True)
@@ -60,7 +58,7 @@ class Terrain(Named):
             site.plan.layout.shared_boundary(self.area, other)
             for other in site.plan.layout.neighbours(self.area)
         ]
-        flat = unary_union(around).buffer(LEDGE)
+        flat = unary_union(around).buffer(STEP_DEPTH)
         below = self.area
         for level, hill in enumerate(self._hills(site.seed, region), 1):
             hill = _keep_wide(polygonal(hill.difference(flat)))
@@ -72,7 +70,7 @@ class Terrain(Named):
             floor = config.floor + self.rise
             if not site.inlay(self, name, below, hill, replace(config, floor=floor)):
                 break
-            flat = polygonal(region.difference(hill)).buffer(LEDGE)
+            flat = polygonal(region.difference(hill)).buffer(STEP_DEPTH)
             below = name
 
     def _hills(self, seed: int, region: Region) -> list[Region]:
@@ -91,6 +89,6 @@ class Terrain(Named):
 
 def _keep_wide(hill: Region) -> Region:
     """The parts of a hill that are at least as wide as a step."""
-    inner = hill.buffer(-LEDGE / 2, join_style="mitre")
-    wide = inner.buffer(LEDGE / 2, join_style="mitre").intersection(hill)
-    return snap(wide.simplify(1), min_area=LEDGE**2)
+    inner = hill.buffer(-STEP_DEPTH / 2, join_style="mitre")
+    wide = inner.buffer(STEP_DEPTH / 2, join_style="mitre").intersection(hill)
+    return snap(wide.simplify(1), min_area=STEP_DEPTH**2)

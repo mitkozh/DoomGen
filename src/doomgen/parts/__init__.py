@@ -6,7 +6,7 @@ from doomgen.parts.base import Group, Named, Part
 from doomgen.parts.blocks import MovingWall, SwingingDoor, WhenBlocked
 from doomgen.parts.bridges import Bridge
 from doomgen.parts.corridors import AutoPassage, Corridor, Ramp, Stairs
-from doomgen.parts.details import Columns, Inset
+from doomgen.parts.details import Balcony, Columns, Inset
 from doomgen.parts.doorways import Door, Doorway, Lift, Window
 from doomgen.parts.encounters import Encounters, EnoughAmmo
 from doomgen.parts.fixtures import Exit, Fixture, Switch
@@ -39,6 +39,7 @@ __all__ = [
     "ThemeRegions",
     "Inset",
     "Columns",
+    "Balcony",
     "RoomDetails",
     "TECH_BASE",
     "HELL",

@@ -14,11 +14,12 @@ from doomgen.construction.areas import Point, Style
 from doomgen.construction.conditions import Held
 from doomgen.defaults import CEILING_HEIGHT, FIXTURE_SIZE, PASSAGE_WIDTH, PLATE_TEXTURE
 from doomgen.engine.actions import Action
-from doomgen.engine.limits import Count, Length, Number
+from doomgen.engine.limits import MAX_STEP_HEIGHT, Count, Length, Number
+from doomgen.layouts.heights import climb
 from doomgen.layouts.links import Link, RewriteRule, grow
 from doomgen.parts.area import Area
 from doomgen.parts.base import Part
-from doomgen.parts.corridors import Corridor
+from doomgen.parts.corridors import AutoPassage
 from doomgen.parts.doorways import Door
 from doomgen.parts.fixtures import Switch
 from doomgen.parts.keys import Key
@@ -48,6 +49,8 @@ class MissionGraph(Part):
     width: Length = field(default=PASSAGE_WIDTH, kw_only=True)
     """Of doors and corridors."""
     height: Length = field(default=CEILING_HEIGHT, kw_only=True)
+    climb: Number = field(default=0, kw_only=True)
+    """How much higher or lower a room can be than the one before it."""
     at: Point = (0, 0)
     """The middle of the first room."""
     tries: Count = field(default=200, kw_only=True)
@@ -70,18 +73,32 @@ class MissionGraph(Part):
             name: (self.at[0] + x * distance, self.at[1] + y * distance)
             for name, (x, y) in cells.items()
         }
+        ways = [(link.start, link.end) for link in self.links]
+        floors = climb(self.rooms, ways, self.climb, rng)
         rooms = [
-            Area(name, rect(*center, self.cell, self.cell), 0, self.height, self.style)
+            Area(
+                name,
+                rect(*center, self.cell, self.cell),
+                floors[name],
+                floors[name] + self.height,
+                self.style,
+            )
             for name, center in centers.items()
         ]
         by_length = sorted(self.links, key=lambda link: _length(link, cells))
-        corridors = [
-            Corridor(link.start, link.end, self.width, self.style, name=link.name)
+        corridors = {
+            link: AutoPassage(
+                link.start, link.end, self.width, self.style, name=link.name
+            )
             for link in by_length
-        ]
+        }
         corners = {name: self._corners(center) for name, center in centers.items()}
-        doors = [part for link in by_length for part in self._close(link, corners)]
-        return [*rooms, *corridors, *doors, *self._keys()]
+        doors = [
+            part
+            for link, corridor in corridors.items()
+            for part in self._close(link, self._door(corridor, floors), corners)
+        ]
+        return [*rooms, *corridors.values(), *doors, *self._keys()]
 
     def _place(self, rng: np.random.Generator) -> dict[str, Cell]:
         """The best of several random ways to put the rooms on a grid."""
@@ -105,20 +122,27 @@ class MissionGraph(Part):
         turns = itertools.cycle(((-1, 1), (1, 1), (1, -1), (-1, -1)))
         return ((center[0] + x * side, center[1] + y * side) for x, y in turns)
 
-    def _close(self, link: Link, corners: dict[str, Iterator[XY]]) -> Iterator[Part]:
+    def _door(self, corridor: AutoPassage, floors: dict[str, int]) -> Door:
+        rise = abs(floors[corridor.start] - floors[corridor.end])
+        return Door(*corridor.door_ends(rise <= MAX_STEP_HEIGHT), self.width)
+
+    def _close(
+        self, link: Link, door: Door, corners: dict[str, Iterator[XY]]
+    ) -> Iterator[Part]:
         """The door of a link and what opens it."""
+        remote = replace(door, action=None, tag=link.name)
         if link.lock:
-            yield Door(link.name, link.end, self.width, lock=link.lock)
+            yield replace(door, lock=link.lock)
         elif link.switch:
             action = Action("Door_Open", tag=link.name)
             name = f"{link.name}-switch"
-            yield self._remote_door(link)
+            yield remote
             corner = next(corners[link.switch])
             yield Switch(link.switch, near=corner, action=action, name=name)
         elif link.plate:
             name = f"{link.name}-plate"
             spot = next(corners[link.plate])
-            yield replace(self._remote_door(link), needs=(Held((name,)),))
+            yield replace(remote, needs=(Held((name,)),))
             yield Zone(
                 link.plate,
                 rect(*spot, FIXTURE_SIZE, FIXTURE_SIZE),
@@ -127,9 +151,6 @@ class MissionGraph(Part):
                 style=replace(self.style, floor_texture=PLATE_TEXTURE),
                 name=name,
             )
-
-    def _remote_door(self, link: Link) -> Door:
-        return Door(link.name, link.end, self.width, action=None, tag=link.name)
 
     def _keys(self) -> Iterator[Key]:
         """One key for every color, in an order that works from the first room."""
