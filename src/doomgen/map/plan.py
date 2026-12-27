@@ -198,7 +198,8 @@ class MapPlan:
 
     def to_svg(self, marks: Iterable[Mark] = ()) -> str:
         """A picture of the map from above."""
-        walls = map(self._site.walls, self.areas)
+        blocks = [block.outline.exterior for block in self._site.polyobjects]
+        walls = *map(self._site.walls, self.areas), *blocks
         return draw(self.describe(details=False), walls, marks)
 
     def _repr_svg_(self) -> str:
