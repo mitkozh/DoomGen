@@ -30,6 +30,11 @@ class Part(Owner, Storable, is_base=True):
     """
 
     @property
+    def is_decoration(self) -> bool:
+        """Whether it only splits what all other parts leave of an area."""
+        return False
+
+    @property
     def turn(self) -> Turn:
         """When it populates the map."""
         return Turn.FIRST
@@ -92,7 +97,7 @@ def place_all(parts: Sequence[Part], site: Site) -> None:
     for part in parts:
         part.connect(site)
     site.join_rest()
-    for part in parts:
+    for part in sorted(parts, key=lambda part: part.is_decoration):
         part.split(site)
     for part in sorted(parts, key=lambda part: part.turn):
         part.populate(site)

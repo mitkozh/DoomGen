@@ -6,6 +6,7 @@ from doomgen.parts.base import Group, Named, Part
 from doomgen.parts.blocks import MovingWall, SwingingDoor, WhenBlocked
 from doomgen.parts.bridges import Bridge
 from doomgen.parts.corridors import AutoPassage, Corridor, Ramp, Stairs
+from doomgen.parts.details import Columns, Inset
 from doomgen.parts.doorways import Door, Doorway, Lift, Window
 from doomgen.parts.encounters import Encounters, EnoughAmmo
 from doomgen.parts.fixtures import Exit, Fixture, Switch
@@ -15,6 +16,7 @@ from doomgen.parts.obstacles import Obstacles
 from doomgen.parts.passages import Connector, Grate, Opening, Openings, Passage
 from doomgen.parts.patrols import Patrol
 from doomgen.parts.pieces import Conveyor, Crusher, Water
+from doomgen.parts.room_details import RoomDetails
 from doomgen.parts.scripts import Script, ScriptCode, ScriptVariable
 from doomgen.parts.shafts import Elevator, Shaft
 from doomgen.parts.skies import Skybox
@@ -35,6 +37,9 @@ __all__ = [
     "Style",
     "Theme",
     "ThemeRegions",
+    "Inset",
+    "Columns",
+    "RoomDetails",
     "TECH_BASE",
     "HELL",
     "CAVES",
