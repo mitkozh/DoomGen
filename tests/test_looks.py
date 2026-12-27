@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from shapely.geometry import Polygon, box
+from shapely.ops import unary_union
 
 from doomgen import (
     CAVES,
@@ -14,10 +17,12 @@ from doomgen import (
     Map,
     Maze,
     Obstacles,
+    RoomGrid,
     ScatteredThings,
     Stairs,
     Style,
     Theme,
+    ThemeRegions,
     Thing,
     Zone,
     circle,
@@ -25,6 +30,7 @@ from doomgen import (
 )
 from doomgen.defaults import STEP_TEXTURE
 from doomgen.engine import FLATS, TEXTURES
+from doomgen.storage import InvalidValue
 
 HALL = Area("hall", rect(0, 0, 512, 512))
 START = Thing("PLAYER1_START", 0, 0)
@@ -140,3 +146,38 @@ class TestCutCorners:
         )
 
         assert maze.problems() == ()
+
+
+class TestThemeRegions:
+    GRID = RoomGrid(6, 6)
+    LEVEL = Map(
+        (GRID, ThemeRegions((TECH_BASE, HELL)), Thing("PLAYER1_START", 0, 0)), seed=2
+    )
+
+    def test_every_region_has_one_look(self):
+        areas = self.LEVEL._site.plan.areas
+        looks = {
+            (one.style.floor_texture, one.style.wall_texture) for one in areas.values()
+        }
+
+        assert len(looks) == 2
+        assert len({one.style.light_level for one in areas.values()}) > 2
+
+    def test_regions_are_in_one_piece(self):
+        plan = self.LEVEL._site.plan
+        spaces: dict[str, list[Polygon]] = {}
+        for name, config in plan.areas.items():
+            spaces.setdefault(config.style.floor_texture, []).append(plan.region(name))
+
+        for rooms in spaces.values():
+            assert isinstance(unary_union(rooms), Polygon)
+
+    def test_there_can_be_more_regions_than_themes(self):
+        regions = ThemeRegions((CAVES,), count=6)
+        areas = replace(self.LEVEL, parts=(self.GRID, regions))._site.plan.areas
+
+        assert len({config.style.wall_texture for config in areas.values()}) > 1
+
+    def test_there_has_to_be_a_theme(self):
+        with pytest.raises(InvalidValue, match="needs at least one"):
+            ThemeRegions(())

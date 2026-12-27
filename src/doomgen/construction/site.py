@@ -40,8 +40,8 @@ from doomgen.wad.formats import MapFormat
 from doomgen.wad.info import MapInfo
 from doomgen.wad.resources import Resources
 
-Restyle: TypeAlias = Callable[[str, AreaConfig, Collection[Style]], AreaConfig]
-"""Gives the settings for an area with a name and settings.
+Restyle: TypeAlias = Callable[[str, Region, AreaConfig, Collection[Style]], AreaConfig]
+"""Gives the settings for an area with a name, a place and settings.
 
 It leaves out what differs from all of the styles, as somebody picked that.
 """
@@ -138,7 +138,7 @@ class Site(SiteState):
         """Take exactly `region` right away; False if the name is in use."""
         if not self._take_name(part, name):
             return False
-        self.plan.add_area(name, region, self._finish(name, config), mode)
+        self.plan.add_area(name, region, self._finish(name, region, config), mode)
         return True
 
     def inlay(
@@ -158,7 +158,7 @@ class Site(SiteState):
         links = [link for pair, link in self.plan.connections.items() if area in pair]
         if not self._take_name(part, name):
             return False
-        config = self._finish(name, config, inside=self.plan.config(area))
+        config = self._finish(name, region, config, inside=self.plan.config(area))
         self.plan.add_area(name, region, config, "overwrite")
         self.connect(part, area, name, border)
         neighbours = self.plan.layout.neighbours(name)
@@ -325,13 +325,17 @@ class Site(SiteState):
     def fit_areas(self) -> None:
         """Turn the reservations into walls."""
         for area, region in self._fitter.fit(self.areas):
-            config = self._finish(area.name, area.config)
+            config = self._finish(area.name, region, area.config)
             self.plan.add_area(area.name, region, config, area.mode)
         for outline in self._fitter.cuts:
             self.plan.layout.set_void(outline)
 
     def _finish(
-        self, name: str, config: AreaConfig, inside: AreaConfig | None = None
+        self,
+        name: str,
+        region: Region,
+        config: AreaConfig,
+        inside: AreaConfig | None = None,
     ) -> AreaConfig:
         """The settings with all finishes for an area.
 
@@ -341,7 +345,7 @@ class Site(SiteState):
         for restyle, names in self.finishes:
             is_named = any(name in self.groups.get(one, [one]) for one in names)
             if is_named or not (names or inside):
-                config = restyle(name, config, plain)
+                config = restyle(name, region, config, plain)
         return config
 
     def join_rest(self) -> None:
