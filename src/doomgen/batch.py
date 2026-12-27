@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import pickle
 import random
+from collections import deque
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import suppress
 from dataclasses import dataclass
-from itertools import repeat
+from itertools import islice, repeat
 from pathlib import Path
 from typing import Any, NamedTuple, TypeAlias
 
@@ -16,6 +18,9 @@ from doomgen.map.map import Map
 from doomgen.map.search import Rule, is_valid
 
 MANIFEST = "manifest.json"
+
+AHEAD = 4
+"""Maps that each worker of a stream makes before they are needed."""
 
 Sample: TypeAlias = Callable[[random.Random, int], Mapping[str, Any]]
 
@@ -25,6 +30,13 @@ class Draw(NamedTuple):
 
     parameters: dict[str, Any]
     map: Map
+
+
+class SavedMap(NamedTuple):
+    """The file of a map and the parameters it was made with."""
+
+    path: Path
+    parameters: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -91,19 +103,58 @@ class Batch:
         (folder / MANIFEST).write_text(text, encoding="utf-8")
         return manifest
 
+    def stream(
+        self, folder: str | Path, workers: int = 2, start: int = 0, keep: bool = False
+    ) -> Iterator[SavedMap]:
+        """Maps for agents that learn while others are made in the background.
+
+        They come in their order, from the number `start` on, so that a training run
+        can go on where it stopped. Each file is deleted when you ask for the next
+        map, unless you `keep` them. If you stop early, only the last one stays.
+        """
+        self._check_functions()
+        folder = Path(folder)
+        numbers = iter(range(start, self.count))
+        with ProcessPoolExecutor(workers) as pool:
+            coming = deque(
+                pool.submit(self._write, folder, number)
+                for number in islice(numbers, AHEAD * workers)
+            )
+            try:
+                while coming:
+                    saved = coming.popleft().result()
+                    for number in islice(numbers, 1):
+                        coming.append(pool.submit(self._write, folder, number))
+                    yield saved
+                    if not keep:
+                        _delete(saved.path)
+            finally:
+                pool.shutdown(cancel_futures=True)
+                for early in coming:
+                    if not (keep or early.cancelled() or early.exception()):
+                        _delete(early.result().path)
+
     def _save(self, folder: Path, number: int) -> dict[str, Any]:
         """Write one map; returns its entry in the manifest."""
-        parameters, found = self.draw(number)
+        drawn = self.draw(number)
+        saved = self._write_map(folder, number, drawn)
+        return {
+            "file": saved.path.name,
+            "parameters": saved.parameters,
+            "description": drawn.map.plan().describe(details=self.details),
+        }
+
+    def _write(self, folder: Path, number: int) -> SavedMap:
+        """Write one map without a description, which takes long for large ones."""
+        return self._write_map(folder, number, self.draw(number))
+
+    def _write_map(self, folder: Path, number: int, drawn: Draw) -> SavedMap:
         path = folder / f"{number:0{len(str(self.count - 1))}}.wad"
-        built = found.build()
+        built = drawn.map.build()
         built.save(path, self.nodes)
         if self.config is not None:
             built.save_config(path.with_suffix(".cfg"), **self.config)
-        return {
-            "file": path.name,
-            "parameters": parameters,
-            "description": built.plan.describe(details=self.details),
-        }
+        return SavedMap(path, drawn.parameters)
 
     def _check_functions(self) -> None:
         try:
@@ -113,3 +164,10 @@ class Batch:
                 "several workers need functions at the top level of a module, "
                 f"not a lambda or a function in another one ({error})"
             ) from error
+
+
+def _delete(path: Path) -> None:
+    """Remove a map and its config, unless a game still has them open."""
+    for file in (path, path.with_suffix(".cfg")):
+        with suppress(PermissionError):
+            file.unlink(missing_ok=True)

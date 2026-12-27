@@ -10,6 +10,7 @@ python examples/key_maze.py --seed 7
 |---|---|
 | [`key_maze.py`](key_maze.py) | A maze with a hidden key and a locked goal. Start here. |
 | [`training_set.py`](training_set.py) | A batch of missions that get harder |
+| [`endless_maps.py`](endless_maps.py) | An agent that plays a new map in every episode |
 | [`team_arena.py`](team_arena.py) | An arena that is fair for two or four teams |
 | [`language_model.py`](language_model.py) | A language model that writes maps and fixes its mistakes |
 | [`algorithms.py`](algorithms.py) | A level from any mix of algorithms for rooms, ways, walls and enemies |

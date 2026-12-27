@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -87,3 +88,43 @@ def test_workers_need_functions_that_they_can_find(tmp_path):
 def test_a_batch_needs_a_try():
     with pytest.raises(ValueError, match="at least one of its `tries`"):
         Batch(make_maze, draw_size, 1, tries=0).draw(0)
+
+
+class TestStreams:
+    def test_maps_come_in_the_order_of_the_batch(self, tmp_path):
+        BATCH.save(tmp_path / "all")
+
+        found = [
+            (path.name, parameters, path.read_bytes())
+            for path, parameters in BATCH.stream(tmp_path / "some")
+        ]
+
+        assert [parameters for _, parameters, _ in found] == [
+            one.parameters for one in BATCH
+        ]
+        for name, _, content in found:
+            assert content == (tmp_path / "all" / name).read_bytes()
+
+    def test_old_files_are_deleted(self, tmp_path):
+        stream = BATCH.stream(tmp_path, workers=1)
+        first, second = next(stream), next(stream)
+
+        assert not first.path.exists() and second.path.exists()
+
+        assert len([*stream]) == 3
+        assert not [*tmp_path.iterdir()]
+
+    def test_they_can_go_on_later(self, tmp_path):
+        [last] = BATCH.stream(tmp_path, workers=1, start=4, keep=True)
+
+        assert last.parameters == BATCH.draw(4).parameters
+        assert last.path.exists()
+
+    def test_only_the_last_file_is_left_after_a_break(self, tmp_path):
+        endless = replace(BATCH, count=10**9)
+
+        stream = endless.stream(tmp_path, workers=1)
+        first, second = next(stream), next(stream)
+        stream.close()
+
+        assert [*tmp_path.iterdir()] == [second.path] != [first.path]
