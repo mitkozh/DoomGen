@@ -13,6 +13,7 @@ from doomgen.defaults import SPOT_SPACING
 from doomgen.engine.limits import Count, Distance, Height
 from doomgen.geometry.free_space import free_space
 from doomgen.parts.base import Named
+from doomgen.parts.inlays import add_pieces
 from doomgen.placement.obstacles import (
     ObstacleKind,
     ObstaclePlacementError,
@@ -74,10 +75,7 @@ class Obstacles(Named):
         if len(obstacles) < self.count:
             site.warn(self, f"found room for only {len(obstacles)} of {self.count}")
         config = self._config(site.plan.config(self.area))
-        for number, obstacle in enumerate(obstacles, 1):
-            name = f"{self.name}/{number}"
-            site.join_group(self.name, name)
-            site.inlay(self, name, self.area, obstacle, config)
+        add_pieces(self, site, self.area, obstacles, config)
 
     def _config(self, area: AreaConfig) -> AreaConfig:
         top = area.ceiling

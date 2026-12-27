@@ -22,7 +22,7 @@ from doomgen.engine.locks import Lock, use_name
 from doomgen.parts.area import Area, AreaGroup
 from doomgen.parts.base import Part
 from doomgen.parts.corridors import AutoPassage, Corridor
-from doomgen.parts.doorways import Door
+from doomgen.parts.doorways import Door, Doorway
 from doomgen.parts.keys import Key
 from doomgen.shapes import polygonal, polygons
 from doomgen.storage import InvalidValue
@@ -57,6 +57,8 @@ class RoomLayout(Part, is_base=True):
     """Share of the other neighbours that are joined as well."""
     doors: Share = field(default=0, kw_only=True)
     """Share of the passages that get a door."""
+    frames: Share = field(default=0, kw_only=True)
+    """Share of the open passages without a gap that keep a wall with a frame."""
     locks: tuple[str, ...] = field(default=(), kw_only=True)
     """Locks such as `RED`. Each gets a key and a door that is the only way in."""
     floors: tuple[Height, ...] = field(default=(0,), kw_only=True)
@@ -108,12 +110,18 @@ class RoomLayout(Part, is_base=True):
         ]
         with_door = {pair for pair in pairs if rng.random() < self.doors} & {*level}
         locked = self._pick_locks(pairs, level, rng)
+        framed = {
+            pair
+            for pair in level
+            if self.frames and not distances[pair] and rng.random() < self.frames
+        }
         ways = [
             part
             for pair in pairs
             for part in self._connect(
                 pair,
                 is_apart=distances[pair] > 0,
+                has_frame=pair in framed,
                 has_door=pair in with_door or pair in locked,
                 lock=locked.get(pair),
             )
@@ -128,10 +136,18 @@ class RoomLayout(Part, is_base=True):
         site.error(self, "found no space for a room", hint)
 
     def _connect(
-        self, pair: Pair, *, is_apart: bool, has_door: bool, lock: str | None
+        self,
+        pair: Pair,
+        *,
+        is_apart: bool,
+        has_frame: bool,
+        has_door: bool,
+        lock: str | None,
     ) -> list[Part]:
         """The passage between two rooms, and the door in it or at its end."""
         name = "-".join(pair)
+        if has_frame and not has_door:
+            return [Doorway(*pair, self.width, self.style, name=name)]
         if not has_door:
             return [AutoPassage(*pair, self.width, self.style, name=name)]
         if not is_apart:

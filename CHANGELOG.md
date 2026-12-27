@@ -14,6 +14,8 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 - Hills with `Terrain`.
 - The name of a layout such as a maze stands for all of its rooms. `AreaGroup` gives other areas a name together.
 - `Encounters` puts monsters on a map that get stronger on the way to the exit, with the ammo and health to beat them. `EnoughAmmo` checks that on any map.
+- `RoomDetails` gives rooms skylights, lamps, stages, pits and columns. Layouts can have `frames` between rooms.
+- `ThemeRegions` gives neighbouring rooms the same look.
 - Batches of maps that get harder, with a manifest and a config for ViZDoom.
 - Maps can be saved as JSON, and there is a JSON schema for language models and editors.
 - Maps for GZDoom, Boom and vanilla Doom, not only for ViZDoom.

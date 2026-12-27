@@ -31,11 +31,12 @@ STEEPEST_SLOPE = math.sqrt((2 ** LIMITS["FRACBITS"] / LIMITS["STEEPSLOPE"]) ** 2
 Height: TypeAlias = Annotated[int, Between(MAP_MIN_COORD, MAP_MAX_COORD)]
 Length: TypeAlias = Annotated[int, Between(1, MAP_MAX_COORD)]
 Distance: TypeAlias = Annotated[float, AtLeast(0)]
-Factor: TypeAlias = Annotated[float, AtLeast(0)]
 Share: TypeAlias = Annotated[float, Between(0, 1)]
+Factor: TypeAlias = Annotated[float, AtLeast(0)]
 Count: TypeAlias = Annotated[int, AtLeast(1)]
 Number: TypeAlias = Annotated[int, AtLeast(0)]
-LightLevel: TypeAlias = Annotated[int, Between(0, 255)]
+MAX_LIGHT = 255
+LightLevel: TypeAlias = Annotated[int, Between(0, MAX_LIGHT)]
 Opacity: TypeAlias = Annotated[int, Between(0, 255)]
 LumpName: TypeAlias = Annotated[
     str, Matches(r"[A-Z0-9_\[\]\\^-]{1,8}", "a name of up to 8 capitals and digits")
