@@ -1,0 +1,17 @@
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+}
+
+.pictures figure {
+  margin: 0;
+  text-align: center;
+}
+
+.pictures img {
+  width: 100%;
+  max-height: 26rem;
+  object-fit: contain;
+}
