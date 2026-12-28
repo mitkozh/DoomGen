@@ -453,8 +453,8 @@ requires-dist = [
     { name = "numpy", specifier = ">=1.24.0" },
     { name = "omgifol", marker = "extra == 'dev'", specifier = ">=0.5.0" },
     { name = "omgifol", marker = "extra == 'viz'", specifier = ">=0.5.0" },
-    { name = "pillow", marker = "extra == 'dev'", specifier = ">=12.2.0" },
-    { name = "pillow", marker = "extra == 'viz'", specifier = ">=12.2.0" },
+    { name = "pillow", marker = "extra == 'dev'", specifier = ">=10.1.0" },
+    { name = "pillow", marker = "extra == 'viz'", specifier = ">=10.1.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
@@ -481,7 +481,7 @@ dev = [
 docs = [
     { name = "furo", specifier = ">=2025.7.19" },
     { name = "myst-parser", specifier = ">=4.0.0" },
-    { name = "pillow", specifier = ">=12.2.0" },
+    { name = "pillow", specifier = ">=10.1.0" },
     { name = "sphinx", specifier = ">=8.0.0" },
     { name = "vizdoom", specifier = ">=1.3.0" },
 ]
