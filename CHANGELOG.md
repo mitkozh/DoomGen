@@ -32,6 +32,7 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 - Pictures of maps as SVG, also in notebooks, with a mark for every problem.
 - `read_map` opens maps from any WAD, and `Map.from_wad` those that DoomGen made.
 - The `doomgen` command.
+- Docs with a picture of every part, layout and algorithm.
 
 ### Changed
 

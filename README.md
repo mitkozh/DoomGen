@@ -231,6 +231,7 @@ This schema only has three parts, which keeps it short. `Map.json_schema()` has 
 
 ## Learn more
 
+- [Docs](https://mitkozh.github.io/DoomGen/) with a picture of every part, layout and algorithm
 - [More examples](https://github.com/mitkozh/DoomGen/blob/main/examples/README.md)
 - [What is new](https://github.com/mitkozh/DoomGen/blob/main/CHANGELOG.md)
 - [Moving from 0.1](https://github.com/mitkozh/DoomGen/blob/main/MIGRATION.md)
@@ -252,7 +253,7 @@ Please run the tests and the code checks before you open a pull request.
 ```bash
 uv run pytest -n auto
 uv run ruff format src examples tests scripts setup.py
-uv run ruff check src examples tests scripts setup.py
+uv run ruff check src examples tests scripts docs setup.py
 uv run mypy src/doomgen
 ```
 
