@@ -58,6 +58,7 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/mitkozh/DoomGen"
 Repository = "https://github.com/mitkozh/DoomGen"
+Documentation = "https://mitkozh.github.io/DoomGen/"
 Issues = "https://github.com/mitkozh/DoomGen/issues"
 
 [tool.setuptools.packages.find]
