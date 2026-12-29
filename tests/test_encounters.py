@@ -161,6 +161,16 @@ def test_every_skill_is_checked():
     assert make(friends, EnoughAmmo()).problems() == ()
 
 
+@pytest.mark.parametrize("mode", [ThingFlags.COOPERATIVE, ThingFlags.DEATHMATCH])
+def test_single_player_cannot_use_multiplayer_ammo(mode):
+    baron = Thing("BARON_OF_HELL", 640, 0, flags=ALL_SKILLS | ThingFlags.SINGLE)
+    box = Thing("BOX_OF_BULLETS", 0, 0, flags=ALL_SKILLS | mode)
+
+    [problem] = make(baron, box, EnoughAmmo()).errors()
+    assert "ammo for only 500 of 1000 damage" in problem.message
+    assert not make(baron, box, Encounters(1)).errors()
+
+
 def test_monsters_in_different_modes_do_not_share_a_budget():
     single = Thing("HELL_KNIGHT", 640, 0, flags=ALL_SKILLS | ThingFlags.SINGLE)
     coop = Thing("HELL_KNIGHT", 740, 0, flags=ALL_SKILLS | ThingFlags.COOPERATIVE)
@@ -187,6 +197,15 @@ def test_deathmatch_starts_behind_a_door_need_no_ammo():
 
     assert not make(key, box, baron, start, EnoughAmmo(), ways=ways).errors()
     assert make(key, baron, start, EnoughAmmo(), ways=ways).errors()
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_deathmatch_starts_do_not_change_encounters(seed):
+    ways = Opening("start", "hall"), Door("hall", "vault", lock="RED"), WAYS[2]
+    parts = Key("RED", "hall"), Encounters(12)
+    start = Thing("DEATHMATCH_START", 1920, 150)
+
+    assert not make(*parts, start, ways=ways, seed=seed).errors()
 
 
 def test_maps_only_for_deathmatch_need_ammo():
