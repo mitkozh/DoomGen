@@ -33,6 +33,12 @@ ALL_SKILLS = ThingFlags.EASY | ThingFlags.MEDIUM | ThingFlags.HARD
 ALL_MODES = ThingFlags.SINGLE | ThingFlags.COOPERATIVE | ThingFlags.DEATHMATCH
 
 
+def appears(flags: int, game: int) -> bool:
+    """Whether the two sets of flags share a skill and a game mode."""
+    modes = flags & ALL_MODES or ALL_MODES
+    return bool(flags & game & ALL_SKILLS and modes & (game & ALL_MODES or ALL_MODES))
+
+
 class ThingType(IntEnum):
     """Standard Doom 2 thing type IDs."""
 
