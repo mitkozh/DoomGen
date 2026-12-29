@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import pickle
@@ -205,7 +206,9 @@ def _place(staged: Path, path: Path) -> None:
         path.hardlink_to(staged)
         return
     except FileExistsError:
-        raise
+        # The original error also names the staged file, which users never see.
+        message = os.strerror(errno.EEXIST)
+        raise FileExistsError(errno.EEXIST, message, str(path)) from None
     except OSError:
         pass
     target = path.open("xb")
