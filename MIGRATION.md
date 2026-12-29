@@ -21,6 +21,10 @@ If you prefer to go step by step, `ProceduralMapBuilder` is still there. It now 
 
 Outlines are exact now. If you want the irregular walls of 0.1 back, use `Map(parts, geometry=Voronoi())`.
 
+## Nodes
+
+Maps for `Engine.BOOM` and `Engine.VANILLA` need nodes. When ZDBSP cannot build them, `save`, `to_bytes` and `write_wad` raise `CompilerError` and keep an existing file as it was, instead of writing a map that these engines cannot load. The wheels on PyPI bring their own ZDBSP. If you install DoomGen from source on another platform, put `zdbsp` on your `PATH`. Pass `nodes=False` if you add the nodes yourself later. Maps for ViZDoom and GZDoom are still saved without nodes, with a warning.
+
 ## Names
 
 | Before | Now |
