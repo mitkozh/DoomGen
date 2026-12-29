@@ -31,6 +31,8 @@ class Arsenal:
 
     def add(self, item: str, count: int = 1) -> None:
         """Pick up something, given by its class name."""
+        if not count:
+            return
         if weapon := WEAPONS.get(item):
             self._weapons.add(item)
             self._ammo[weapon.ammo] += count * weapon.given
