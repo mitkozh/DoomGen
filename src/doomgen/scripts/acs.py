@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from textwrap import indent
 from typing import Any, TypeAlias
 
-from doomgen.engine.source import without_comments
+from doomgen.engine.source import Token, tokens, without_comments
 
 
 class ScriptType(StrEnum):
@@ -30,8 +30,6 @@ class ScriptType(StrEnum):
 Scalar: TypeAlias = bool | int | float | str
 Constant: TypeAlias = Scalar | tuple[Scalar, ...]
 
-_NUMBERED = re.compile(r"^\s*script\s+(\d+)", re.IGNORECASE | re.MULTILINE)
-"""The number of a script in ACS code."""
 _GLOBALS = re.compile(r"^\s*global\s+\w+\s+([^;]+);", re.IGNORECASE | re.MULTILINE)
 """What a declaration of global variables lists."""
 _INDEXED = re.compile(r"(\d+)\s*:\s*(\w+)")
@@ -201,9 +199,13 @@ class ACSBuilder:
         """The numbers in the code, and those of scripts that got one."""
         given = {script.number for script in self.scripts if script.number is not None}
         return given.union(
-            int(number)
+            int(number.value)
             for code in (*self.global_code_blocks, *self.files.values())
-            for number in _NUMBERED.findall(without_comments(code))
+            for keyword, number in itertools.pairwise(_top_level(code))
+            if keyword.kind == "word"
+            and keyword.value.lower() == "script"
+            and number.kind == "word"
+            and number.value.isdecimal()
         )
 
     def to_code(self, constants: Mapping[str, Constant] | None = None) -> str:
@@ -221,6 +223,18 @@ class ACSBuilder:
             *([script] for script in scripts),
         ]
         return "\n".join(line for group in groups if group for line in [*group, ""])
+
+
+def _top_level(code: str) -> Iterator[Token]:
+    """ACS outside script bodies, functions and array initializers."""
+    depth = 0
+    for token in tokens(code):
+        if token.is_sign("{"):
+            depth += 1
+        elif token.is_sign("}"):
+            depth = max(0, depth - 1)
+        elif not depth:
+            yield token
 
 
 def _define(name: str, value: Constant) -> str:
