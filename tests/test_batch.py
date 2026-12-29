@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import random
 from dataclasses import replace
@@ -91,6 +92,16 @@ def test_a_batch_needs_a_try():
         Batch(make_maze, draw_size, 1, tries=0).draw(0)
 
 
+@pytest.fixture
+def no_hardlinks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Folders on drives like FAT, which have no hardlinks."""
+
+    def unsupported(self: Path, target: Path) -> None:
+        raise OSError(errno.ENOTSUP, "Operation not supported", str(self))
+
+    monkeypatch.setattr(Path, "hardlink_to", unsupported)
+
+
 class TestStreams:
     def test_maps_come_in_the_order_of_the_batch(self, tmp_path):
         BATCH.save(tmp_path / "all")
@@ -170,6 +181,34 @@ class TestStreams:
 
         assert other.read_bytes() == b"mine"
         assert set(tmp_path.iterdir()) == {other, first, first.with_suffix(".cfg")}
+
+    @pytest.mark.usefixtures("no_hardlinks")
+    def test_folders_without_hardlinks_get_copies(self, tmp_path: Path) -> None:
+        batch = replace(BATCH, count=2, nodes=False, config={})
+        batch.save(tmp_path / "all")
+
+        stream = batch.stream(tmp_path / "some", workers=1)
+        first = next(stream).path
+        content = first.read_bytes()
+        assert first.with_suffix(".cfg").is_file()
+        second = next(stream).path
+
+        assert content == (tmp_path / "all" / first.name).read_bytes()
+        assert not first.exists() and second.exists()
+        assert not list(stream)
+        assert not [*(tmp_path / "some").iterdir()]
+
+    @pytest.mark.usefixtures("no_hardlinks")
+    def test_copies_do_not_replace_existing_outputs(self, tmp_path: Path) -> None:
+        other = tmp_path / "0.cfg"
+        other.write_bytes(b"mine")
+        batch = replace(BATCH, count=1, nodes=False, config={})
+
+        with pytest.raises(FileExistsError):
+            list(batch.stream(tmp_path, workers=1))
+
+        assert [*tmp_path.iterdir()] == [other]
+        assert other.read_bytes() == b"mine"
 
     def test_the_folder_only_holds_finished_maps(self, tmp_path: Path) -> None:
         batch = replace(BATCH, count=3, nodes=False)
