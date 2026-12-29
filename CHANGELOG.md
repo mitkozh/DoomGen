@@ -40,6 +40,7 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 - Python 3.13 and 3.14 work, too.
 - The same seed gives the same file on Windows, Linux and macOS. The bundled ZDBSP was built again for that, with fixes that `bin/zdbsp/build.py` lists.
 - Nodes are also right on computers with ARM processors.
+- Maps for Boom and vanilla Doom are only saved with nodes, because these engines cannot load them otherwise. If ZDBSP is missing or fails, `save`, `to_bytes`, `write_wad` and `doomgen generate` raise `CompilerError` and leave an existing file as it was. Maps for ViZDoom and GZDoom are still saved without nodes, with a warning.
 - DoomGen reads and writes maps on its own and does not need `omgifol` any more.
 
 ### Removed
