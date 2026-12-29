@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections import Counter, defaultdict
+from collections.abc import Iterable
 
-from doomgen.engine.tables import START_ITEMS, SUPPLIES, WEAPONS
+from doomgen.engine.tables import START_ITEMS, SUPPLIES, WEAPONS, Weapon
 
 
 class Arsenal:
@@ -41,29 +41,48 @@ class Arsenal:
     def damage(self) -> float:
         """All that the ammo can do if every shot hits."""
         return sum(
-            self._ammo[kind] * damage for kind, damage in self._damage_by_ammo.items()
+            _damage(weapons, self._ammo[kind])
+            for kind, weapons in self._weapons_by_ammo.items()
         )
 
     def useful_ammo(self) -> dict[str, list[tuple[str, float]]]:
-        """The items for each kind of ammo with their damage, the largest first."""
-        return {
-            kind: sorted(
-                (
-                    (name, supply.amount * damage)
-                    for name, supply in SUPPLIES.items()
-                    if supply.kind == kind
-                ),
-                key=lambda item: -item[1],
-            )
-            for kind, damage in sorted(self._damage_by_ammo.items())
-        }
+        """The extra damage from each pickup, the largest first."""
+        items = {}
+        for kind, weapons in sorted(self._weapons_by_ammo.items()):
+            amount = self._ammo[kind]
+            before = _damage(weapons, amount)
+            sizes = [
+                (name, _damage(weapons, amount + supply.amount) - before)
+                for name, supply in SUPPLIES.items()
+                if supply.kind == kind
+            ]
+            items[kind] = sorted(sizes, key=lambda item: -item[1])
+        return items
 
     @property
-    def _damage_by_ammo(self) -> Mapping[str, float]:
-        """What one unit does in the weapon that makes the most of it."""
-        best: dict[str, float] = {}
+    def _weapons_by_ammo(self) -> dict[str, list[Weapon]]:
+        """Weapons that share ammo, the most efficient first."""
+        groups = defaultdict(list)
         for name in self._weapons:
             weapon = WEAPONS[name]
-            by_unit = weapon.damage / weapon.used
-            best[weapon.ammo] = max(by_unit, best.get(weapon.ammo, 0))
-        return best
+            groups[weapon.ammo].append(weapon)
+        for weapons in groups.values():
+            weapons.sort(key=lambda weapon: -weapon.damage / weapon.used)
+        return groups
+
+
+def _damage(weapons: list[Weapon], amount: int) -> float:
+    """Best mix of whole shots, with weapons in order of efficiency.
+
+    For every `best.used` shots from another weapon, we can fire `other.used`
+    shots from the best one for the same ammo and at least as much damage.
+    """
+    best = weapons[0]
+    if len(weapons) == 1:
+        return (amount // best.used) * best.damage
+    other = weapons[-1]
+    limit = min(amount // other.used, best.used - 1)
+    return max(
+        shots * other.damage + _damage(weapons[:-1], amount - shots * other.used)
+        for shots in range(limit + 1)
+    )
