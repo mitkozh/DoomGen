@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from doomgen import Area, Map, Maze, ScatteredThings, Thing, cli, rect
+from doomgen import Area, Engine, Map, Maze, ScatteredThings, Thing, cli, rect
 from doomgen.cli import main
 from doomgen.map import BuiltMap
 from doomgen.tools.compilers import CompilerError
+from doomgen.tools.zdbsp import Zdbsp
 
 MAZE = Map((Maze(3, 3), ScatteredThings("PLAYER1_START", "room 0 0")))
 BROKEN = Map((Area("hall", rect(0, 0, 256, 256)), Thing("PLAYER1_START", 900, 0)))
@@ -56,6 +58,23 @@ def test_a_map_does_not_replace_itself(recipe, capsys):
 
     assert main(["generate", str(wad), "--seed", "9", "-o", str(wad)]) == 0
     assert Map.from_wad(wad).seed == 9
+
+
+def test_generate_reports_missing_required_nodes(
+    recipe: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def missing(self: Zdbsp) -> Path:
+        raise CompilerError("no builder")
+
+    monkeypatch.setattr(Zdbsp, "find", missing)
+    recipe.write_text(replace(MAZE, engine=Engine.BOOM).to_json())
+    with pytest.warns(UserWarning, match="no builder"):
+        result = main(["generate", str(recipe)])
+
+    captured = capsys.readouterr()
+    assert result == 1 and "nodes" in captured.err
+    assert "Wrote" not in captured.out
+    assert not recipe.with_suffix(".wad").exists()
 
 
 @pytest.mark.parametrize("error", [ValueError, CompilerError])
