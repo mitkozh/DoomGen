@@ -30,9 +30,6 @@ class ScriptType(StrEnum):
 Scalar: TypeAlias = bool | int | float | str
 Constant: TypeAlias = Scalar | tuple[Scalar, ...]
 
-_GLOBALS = re.compile(r"^\s*global\s+\w+\s+([^;]+);", re.IGNORECASE | re.MULTILINE)
-"""What a declaration of global variables lists."""
-_INDEXED = re.compile(r"(\d+)\s*:\s*(\w+)")
 _ESCAPES = str.maketrans({"\\": r"\\", '"': r"\"", "\n": r"\n", "\r": r"\r"})
 """How quoted text stores what it cannot contain."""
 
@@ -120,9 +117,9 @@ class ACSBuilder:
     def global_variables(self) -> dict[str, int]:
         """The index of every global variable by name."""
         return {
-            name: int(index)
-            for declaration in _GLOBALS.findall(self._all_code)
-            for index, name in _INDEXED.findall(declaration)
+            name: index
+            for code in (self.to_code(), *self.files.values())
+            for name, index in _globals(code)
         }
 
     @property
@@ -235,6 +232,24 @@ def _top_level(code: str) -> Iterator[Token]:
             depth = max(0, depth - 1)
         elif not depth:
             yield token
+
+
+def _globals(code: str) -> Iterator[tuple[str, int]]:
+    found = _top_level(code)
+    for token in found:
+        if token.kind != "word" or token.value.lower() != "global":
+            continue
+        _type = next(found, None)
+        for index in found:
+            if index.is_sign(";"):
+                break
+            if index.kind != "word" or not index.value.isdecimal():
+                continue
+            if next(found, None) != Token("sign", ":"):
+                break
+            name = next(found, None)
+            if name and name.kind == "word":
+                yield name.value.partition("[")[0], int(index.value)
 
 
 def _define(name: str, value: Constant) -> str:
