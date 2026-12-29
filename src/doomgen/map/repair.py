@@ -90,5 +90,6 @@ def _is_needed(part: Part, without: Map) -> bool:
 
 
 def _count(candidate: Map) -> tuple[int, int]:
-    """How bad a map is; an area that nobody reaches is as bad as any error."""
-    return len(candidate.problems()), len(candidate.errors())
+    """Prefer fewer errors, then fewer warnings."""
+    errors = len(candidate.errors())
+    return errors, len(candidate.problems()) - errors
