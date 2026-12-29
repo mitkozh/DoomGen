@@ -66,9 +66,15 @@ jobs:
           name: dist
           path: dist/
 
+  wheel-smoke:
+    needs: build-and-check
+    uses: ./.github/workflows/wheel-smoke.yml
+    with:
+      artifact-name: dist
+
   publish-pypi:
     name: Publish to PyPI
-    needs: build-and-check
+    needs: [build-and-check, wheel-smoke]
     runs-on: ubuntu-latest
     # The PyPI trusted publisher currently uses no environment.
     # To require manual approval, configure a GitHub environment and add:
