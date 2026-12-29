@@ -115,7 +115,8 @@ class Batch:
         can go on where it stopped. Each file is deleted when you ask for the next
         map, unless you `keep` them. If you stop early, only the last one stays.
 
-        Raises `FileExistsError` if a file already has the name of a map or config.
+        Files that are already in the folder stay too. Raises `FileExistsError` if
+        one has the name of a map or config but other contents.
         """
         self._check_functions()
         folder = Path(folder).absolute()
@@ -184,12 +185,16 @@ class Batch:
 
 
 def _publish(folder: Path, files: list[Path]) -> ExitStack:
-    """Move finished files without replacing others, rolling back on collision."""
+    """Move finished files without replacing others, rolling back on collision.
+
+    The same file may be there from an earlier stream; cleanup leaves it alone.
+    """
     with ExitStack() as cleanup:
         for staged in files:
             path = folder / staged.name
-            _place(staged, path)
-            cleanup.callback(_delete, path, path.lstat())
+            if not (path.is_file() and path.read_bytes() == staged.read_bytes()):
+                _place(staged, path)
+                cleanup.callback(_delete, path, path.lstat())
             staged.unlink()
         return cleanup.pop_all()
 
