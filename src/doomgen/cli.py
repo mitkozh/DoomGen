@@ -28,6 +28,9 @@ PROGRAMS = {
 }
 """What plays maps for an engine, starting with the first choice."""
 
+MAP_FILES = (".wad", ".pk3")
+"""How the names of files with a built map end; other files are recipes."""
+
 
 def main(arguments: Sequence[str] | None = None) -> int:
     """Run a command and return its exit code, which is 1 for unplayable maps."""
@@ -87,7 +90,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _load(options: argparse.Namespace) -> Map:
     path: Path = options.map
-    if path.suffix.lower() in (".wad", ".pk3"):
+    if path.suffix.lower() in MAP_FILES:
         found = Map.from_wad(path)
     else:
         found = Map.from_json(path.read_text(encoding="utf-8"))
@@ -97,12 +100,12 @@ def _load(options: argparse.Namespace) -> Map:
 def _output(options: argparse.Namespace, ending: str) -> Path:
     """The file to write, by default next to the map.
 
-    Only an explicit `-o` naming the original WAD can update it in place.
+    Only an explicit `-o` naming the original WAD or archive can update it in place.
     """
     source: Path = options.map
     output: Path = options.output or source.with_suffix(ending)
-    in_place = source.suffix.lower() == ending == ".wad" and _same_name(output, source)
-    if options.output and in_place:
+    updatable = ending == ".wad" and source.suffix.lower() in MAP_FILES
+    if options.output and updatable and _same_name(output, source):
         return output
     if output.exists() and output.samefile(source):
         raise ValueError(f"{source} is the map itself; name another file with -o")
