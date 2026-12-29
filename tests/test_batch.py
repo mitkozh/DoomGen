@@ -222,6 +222,29 @@ class TestStreams:
         assert last.parameters == BATCH.draw(4).parameters
         assert last.path.exists()
 
+    @pytest.mark.parametrize("start", [0, 1])
+    def test_they_can_start_again_after_a_break(
+        self, tmp_path: Path, start: int
+    ) -> None:
+        batch = replace(BATCH, count=3, config={})
+        stream = batch.stream(tmp_path, workers=1)
+        next(stream)
+        last = next(stream).path
+        stream.close()
+
+        again = [path.name for path, _ in batch.stream(tmp_path, start=start)]
+
+        assert again == [f"{number}.wad" for number in range(start, 3)]
+        assert {*tmp_path.iterdir()} == {last, last.with_suffix(".cfg")}
+
+    def test_maps_that_were_saved_before_stay(self, tmp_path: Path) -> None:
+        batch = replace(BATCH, count=2, nodes=False, config={})
+        batch.save(tmp_path)
+        before = {path: path.read_bytes() for path in tmp_path.iterdir()}
+
+        assert len([*batch.stream(tmp_path, workers=1)]) == 2
+        assert {path: path.read_bytes() for path in tmp_path.iterdir()} == before
+
     def test_only_the_last_file_is_left_after_a_break(self, tmp_path):
         endless = replace(BATCH, count=10**9)
 
