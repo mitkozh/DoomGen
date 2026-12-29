@@ -22,6 +22,7 @@ from doomgen import (
     Void,
     repair,
 )
+from doomgen.map.repair import _count
 from tests.test_map import DEPOT, HALL, START, VAULT, make
 
 WAY = Opening("hall", "depot")
@@ -35,6 +36,14 @@ def test_a_good_map_stays_the_same():
     good = make(HALL, DEPOT, WAY, START)
 
     assert repair(good) is good
+
+
+def test_removing_an_error_is_worth_two_warnings():
+    broken = HALL, START, Thing("UNICORN", 0, 0)
+    errors = make(*broken, Door("hall", "attic"))
+    warnings = make(*broken, Thing("IMP", -1000, 0), Thing("DEMON", -1200, 0))
+
+    assert _count(make(*broken)) < _count(warnings) < _count(errors)
 
 
 def test_corridors_get_another_width():
