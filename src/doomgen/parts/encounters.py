@@ -208,15 +208,17 @@ def _choose_ammo(
     arsenal: Arsenal, needed: float, rng: np.random.Generator
 ) -> Counter[str]:
     """Items until there is enough ammo for the damage that is needed."""
-    items = [*arsenal.useful_ammo().values()]
+    plan = arsenal.copy()
     chosen: Counter[str] = Counter()
-    missing = needed - arsenal.damage
-    while missing > 0:
+    while (damage := plan.damage) < needed:
+        missing = needed - damage
+        items = [*plan.useful_ammo().values()]
         sizes = items[rng.integers(len(items))]
         fitting = [item for item in sizes if item[1] <= missing] or sizes[-1:]
-        name, damage = fitting[0]
-        chosen[name] += 1
-        missing -= damage
+        name, _ = fitting[0]
+        while plan.damage == damage:
+            plan.add(name)
+            chosen[name] += 1
     return chosen
 
 

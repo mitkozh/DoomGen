@@ -22,6 +22,13 @@ class Arsenal:
         for item in items:
             self.add(item)
 
+    def copy(self) -> Arsenal:
+        """Try pickups without counting them before they are placed."""
+        other = Arsenal()
+        other._weapons = self._weapons.copy()
+        other._ammo = self._ammo.copy()
+        return other
+
     def add(self, item: str, count: int = 1) -> None:
         """Pick up something, given by its class name."""
         if weapon := WEAPONS.get(item):
