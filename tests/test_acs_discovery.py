@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from doomgen.engine.source import without_comments
 from doomgen.scripts.acs import ACSBuilder, ScriptType, VariableScope
 
 
@@ -32,6 +33,32 @@ def test_inline_scripts_reserve_their_numbers() -> None:
     assert "script 8 OPEN" in builder.to_code()
     with pytest.raises(ValueError, match="already a script 7"):
         builder.add_script(ScriptType.VOID, "", number=7)
+
+
+@pytest.mark.parametrize("character", ["{", "}", '"', r"\'", r"\\", "/"])
+@pytest.mark.parametrize("before", ["int c = ", "if (c<", "case"])
+def test_characters_are_not_code(before: str, character: str) -> None:
+    builder = ACSBuilder()
+    builder.add_global_code(
+        f"script 1 OPEN {{ {before}'{character}'; }}\n"
+        'script 7 (void) { print(s:"}"); }\n'
+        "global int 3:late;"
+    )
+
+    assert builder.numbers == {1, 7}
+    assert builder.global_variables == {"late": 3}
+
+
+def test_comments_after_characters_are_removed() -> None:
+    code = "int c = '\"'; // one\nint d = '\"'; /* two */"
+
+    assert without_comments(code) == "int c = '\"';  \nint d = '\"';  "
+
+
+def test_single_apostrophes_do_not_hide_code() -> None:
+    code = "#region Bob's scripts\nscript 1 OPEN {}\n#region Eve's scripts\n"
+
+    assert ACSBuilder().add_global_code(code).numbers == {1}
 
 
 def test_only_top_level_declarations_count() -> None:
