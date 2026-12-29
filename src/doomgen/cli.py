@@ -101,12 +101,22 @@ def _output(options: argparse.Namespace, ending: str) -> Path:
     """
     source: Path = options.map
     output: Path = options.output or source.with_suffix(ending)
-    in_place = source.suffix.lower() == ending == ".wad" and output == source
+    in_place = source.suffix.lower() == ending == ".wad" and _same_name(output, source)
     if options.output and in_place:
         return output
     if output.exists() and output.samefile(source):
         raise ValueError(f"{source} is the map itself; name another file with -o")
     return output
+
+
+def _same_name(output: Path, source: Path) -> bool:
+    """Whether both paths name the same entry of a folder, perhaps in another case."""
+    return output == source or (
+        output.name.casefold() == source.name.casefold()
+        and output.exists()
+        and output.samefile(source)
+        and output.parent.samefile(source.parent)
+    )
 
 
 def _generate(options: argparse.Namespace) -> int:
