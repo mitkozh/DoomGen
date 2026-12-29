@@ -175,6 +175,17 @@ class TestSolvability:
         assert "b" not in make(*parts).plan().reachable("PLAYER1_START")
         coop = make(*parts, Thing("PLAYER2_START", -64, 0))
         assert "b" in coop.plan().reachable("PLAYER2_START")
+        assert "b" not in coop.plan().reachable("PLAYER1_START")
+
+    def test_cooperative_maps_have_to_be_solvable_alone(self):
+        key = Thing("RED_KEYCARD", 32, 0, flags=ALL_SKILLS | ThingFlags.COOPERATIVE)
+        parts = *doors("RED", None, None), key, Reaches("PLAYER1_START", "d")
+        alone = make(*parts)
+        coop = make(*parts, Thing("PLAYER2_START", -64, 0))
+
+        assert any("key cannot be reached" in str(p) for p in alone.problems())
+        assert [str(p) for p in coop.problems()] == [str(p) for p in alone.problems()]
+        assert make(*parts[:-2], Thing("RED_KEYCARD", 32, 0)).problems() == ()
 
     def test_a_missing_key_is_reported_once(self):
         assert problems(*doors("RED", "BLUE", None)) == [
