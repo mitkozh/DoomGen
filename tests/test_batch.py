@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import random
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -113,6 +114,68 @@ class TestStreams:
 
         assert len([*stream]) == 3
         assert not [*tmp_path.iterdir()]
+
+    @pytest.mark.parametrize("name", ["0.wad", "0.cfg", "1.wad", "1.cfg"])
+    def test_existing_outputs_are_not_replaced(self, tmp_path: Path, name: str) -> None:
+        other = tmp_path / name
+        other.write_bytes(b"mine")
+        batch = replace(BATCH, count=2, nodes=False, config={})
+
+        with pytest.raises(FileExistsError):
+            list(batch.stream(tmp_path, workers=1))
+
+        assert [*tmp_path.iterdir()] == [other]
+        assert other.read_bytes() == b"mine"
+
+    def test_a_dangling_link_is_not_an_available_name(self, tmp_path: Path) -> None:
+        target = tmp_path / "missing"
+        link = tmp_path / "0.wad"
+        link.symlink_to(target)
+
+        with pytest.raises(FileExistsError):
+            list(replace(BATCH, count=1, nodes=False).stream(tmp_path, keep=True))
+
+        assert link.is_symlink() and not target.exists()
+
+    def test_cleanup_leaves_unrelated_configs(self, tmp_path: Path) -> None:
+        other = tmp_path / "0.cfg"
+        other.write_text("mine")
+
+        list(replace(BATCH, count=1, nodes=False).stream(tmp_path, workers=1))
+
+        assert other.read_text() == "mine"
+
+    def test_cleanup_leaves_replacements(self, tmp_path: Path) -> None:
+        batch = replace(BATCH, count=1, nodes=False, config={})
+        stream = batch.stream(tmp_path, workers=1)
+        wad = next(stream).path
+        cfg = wad.with_suffix(".cfg")
+        assert cfg.is_file()
+        other = tmp_path / "other"
+        other.write_bytes(b"mine")
+        other.replace(wad)
+        cfg.write_text("edited")
+
+        assert not list(stream)
+        assert wad.read_bytes() == b"mine"
+        assert cfg.read_text() == "edited"
+
+    def test_early_close_leaves_prefetched_neighbors(self, tmp_path: Path) -> None:
+        batch = replace(BATCH, count=2, nodes=False, config={})
+        other = tmp_path / "1.wad"
+        other.write_bytes(b"mine")
+        stream = batch.stream(tmp_path, workers=1)
+        first = next(stream).path
+        stream.close()
+
+        assert other.read_bytes() == b"mine"
+        assert set(tmp_path.iterdir()) == {other, first, first.with_suffix(".cfg")}
+
+    def test_the_folder_only_holds_finished_maps(self, tmp_path: Path) -> None:
+        batch = replace(BATCH, count=3, nodes=False)
+
+        for path, _ in batch.stream(tmp_path, workers=1):
+            assert [*tmp_path.iterdir()] == [path]
 
     def test_they_can_go_on_later(self, tmp_path):
         [last] = BATCH.stream(tmp_path, workers=1, start=4, keep=True)
