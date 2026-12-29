@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from doomgen.construction.assembler import Assembly
 from doomgen.map.config import BUTTONS, list_variables, write_config
 from doomgen.map.plan import MapPlan
+from doomgen.tools.compilers import CompilerError
 from doomgen.tools.zdbsp import run_zdbsp
 from doomgen.wad.file import InvalidWad, WadFile, is_archive
 from doomgen.wad.mapdata import DoomMapData
@@ -73,12 +74,17 @@ def write_wad(
 
     It also holds the description of every map, for `Map.from_wad`. Raises
     `ValueError` if the maps use the same name for different things, or if they
-    are for an engine that cannot read the file.
+    are for an engine that cannot read the file. Raises `CompilerError` if
+    requested nodes cannot be built for Vanilla or Boom.
     """
     built = [found for found in maps if isinstance(found, BuiltMap)]
-    for engine in {found.recipe.engine for found in built}:
-        if is_archive(path) and not engine.is_zdoom:
-            raise ValueError(f"{engine} cannot read {path}; save it as a .wad")
+    required = {
+        found.recipe.engine for found in built if not found.recipe.engine.is_zdoom
+    }
+    if required and is_archive(path):
+        raise ValueError(
+            f"{', '.join(sorted(required))} cannot read {path}; save it as a .wad"
+        )
     data = [found.data if isinstance(found, BuiltMap) else found for found in maps]
     names = [found.name for found in data]
     if len({*names}) < len(names):
@@ -86,15 +92,26 @@ def write_wad(
     lumps = _common_lumps(built)
     for found in data:
         lumps += [(found.name, b""), *found.format.write(found).items()]
-    wad = WadFile(tuple(lumps))
-    if not is_archive(path):
+    return _save(Path(path), WadFile(tuple(lumps)), nodes, bool(required))
+
+
+def _save(path: Path, wad: WadFile, nodes: bool, required: bool) -> bool:
+    if not is_archive(path) and not (nodes and required):
         wad.save(path)
         return nodes and run_zdbsp(path)
-    with TemporaryDirectory() as folder:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=path.parent) as folder:
         inside = Path(folder) / "maps.wad"
         wad.save(inside)
         has_nodes = nodes and run_zdbsp(inside)
-        WadFile.read(inside).save(path)
+        if is_archive(path):
+            WadFile.read(inside).save(path)
+        elif has_nodes:
+            inside.replace(path)
+        else:
+            raise CompilerError(
+                f"could not build nodes for {path}; Vanilla and Boom require nodes"
+            )
     return has_nodes
 
 
