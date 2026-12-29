@@ -27,6 +27,7 @@ from doomgen import (
     Switch,
     Teleporter,
     Thing,
+    ThingFlags,
     Trigger,
     rect,
 )
@@ -193,6 +194,14 @@ def test_things_may_be_above_each_other():
 
     assert found(HALL, START, below, above, errors=False) == []
     assert found(HALL, START, below, replace(above, height=40), errors=False)
+
+
+def test_only_things_that_share_a_game_mode_overlap():
+    imp = Thing("IMP", 0, 0, flags=ThingFlags.EASY | ThingFlags.SINGLE)
+    demon = Thing("DEMON", 0, 0, flags=ThingFlags.EASY | ThingFlags.COOPERATIVE)
+
+    assert found(HALL, START, imp, demon, errors=False) == []
+    assert found(HALL, START, imp, replace(demon, flags=ThingFlags.EASY), errors=False)
 
 
 def test_areas_up_a_ledge_cannot_be_reached():
