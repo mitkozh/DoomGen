@@ -4,7 +4,22 @@ from __future__ import annotations
 
 import pytest
 
-from doomgen.scripts.acs import ACSBuilder, ScriptType
+from doomgen.scripts.acs import ACSBuilder, ScriptType, VariableScope
+
+
+def test_globals_are_not_limited_to_one_declaration_per_line() -> None:
+    builder = ACSBuilder()
+    builder.add_variable("reward", scope=VariableScope.GLOBAL, index=0)
+    builder.add_global_code("int x; GLOBAL int 1:Score, 2 : hits[]; global bool 3:won;")
+    builder.add_files({"rules.acs": "script 1 OPEN {} global /* index */ int\n4:goal;"})
+
+    assert builder.global_variables == {
+        "reward": 0,
+        "Score": 1,
+        "hits": 2,
+        "won": 3,
+        "goal": 4,
+    }
 
 
 def test_inline_scripts_reserve_their_numbers() -> None:
@@ -17,3 +32,26 @@ def test_inline_scripts_reserve_their_numbers() -> None:
     assert "script 8 OPEN" in builder.to_code()
     with pytest.raises(ValueError, match="already a script 7"):
         builder.add_script(ScriptType.VOID, "", number=7)
+
+
+def test_only_top_level_declarations_count() -> None:
+    builder = ACSBuilder()
+    builder.add_global_code(r"""
+        str message = "quoted \" {
+        global int 8:fake;
+        script 90 OPEN {}";
+        function void f(void) {
+            if (true) { Print(s:"}"); }
+            global int 9:local;
+            script 91 OPEN {}
+        }
+        /* } global int 10:comment; script 92 OPEN {} */
+        script 2 OPEN {
+            global int 11:inside;
+            script 93 OPEN {}
+        }
+        global int 1:real;
+    """)
+
+    assert builder.global_variables == {"real": 1}
+    assert builder.numbers == {2}
