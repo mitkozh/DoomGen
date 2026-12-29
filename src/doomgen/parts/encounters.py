@@ -20,7 +20,7 @@ from doomgen.construction.statements import PlacedThing
 from doomgen.defaults import SPOT_SPACING
 from doomgen.engine.limits import Count, Distance, Factor
 from doomgen.engine.tables import SUPPLIES, WEAPONS
-from doomgen.engine.things import ALL_SKILLS, ThingFlags
+from doomgen.engine.things import ALL_SKILLS, ThingFlags, appears
 from doomgen.parts.base import Part, Turn
 from doomgen.parts.things import ScatteredThings
 from doomgen.placement.arsenal import Arsenal
@@ -29,15 +29,15 @@ from doomgen.problems import UnknownName
 from doomgen.storage import InvalidValue
 
 HEALTH_ITEMS = ("Medikit", "Stimpack")
-SKILLS = (ThingFlags.EASY, ThingFlags.MEDIUM, ThingFlags.HARD)
 
 
 @dataclass(frozen=True)
 class EnoughAmmo(Part):
     """States that players find enough ammo for all monsters.
 
-    This also has to be true for those they meet before each locked door. Things
-    that scripts create do not count.
+    This also has to be true before each locked door and on every skill. Players
+    who start together share their ammo. Deathmatch only counts on maps without
+    other starts. Things that scripts create do not count.
     """
 
     factor: Factor = 1
@@ -226,9 +226,9 @@ def _check_ammo(
     part: Part, factor: float, site: FinishedSite, movement: Movement
 ) -> None:
     """Report if players cannot shoot all monsters that they meet up to a door."""
-    for skill in SKILLS:
-        things = _find_things(site, skill)
-        for findings in movement.rounds():
+    for skill, rounds in movement.by_skill.items():
+        things = _find_things(site, skill | movement.mode)
+        for findings in rounds:
             met = [thing for area in findings.areas for thing in things[area]]
             damage = Arsenal(thing.actor.name for thing in met).damage
             needed = factor * _health(met)
@@ -243,13 +243,13 @@ def _check_ammo(
 
 
 def _find_things(
-    site: SiteState, skill: ThingFlags = ALL_SKILLS
+    site: SiteState, game: ThingFlags = ALL_SKILLS
 ) -> defaultdict[str, list[PlacedThing]]:
-    """All things on some of the skills, by area."""
+    """Things that spawn in this game, by area."""
     found = defaultdict(list)
     for thing in site.things:
         area = site.plan.layout.area_at(thing.x, thing.y)
-        if area and thing.flags & skill:
+        if area and appears(thing.flags, game):
             found[area].append(thing)
     return found
 
