@@ -161,6 +161,54 @@ def test_every_skill_is_checked():
     assert make(friends, EnoughAmmo()).problems() == ()
 
 
+def test_monsters_in_different_modes_do_not_share_a_budget():
+    single = Thing("HELL_KNIGHT", 640, 0, flags=ALL_SKILLS | ThingFlags.SINGLE)
+    coop = Thing("HELL_KNIGHT", 740, 0, flags=ALL_SKILLS | ThingFlags.COOPERATIVE)
+
+    helper = Thing("PLAYER2_START", -100, 0)
+    assert not make(helper, single, coop, EnoughAmmo()).errors()
+
+
+def test_cooperative_games_need_their_own_ammo():
+    other = Thing("PLAYER2_START", -100, 0)
+    baron = Thing("BARON_OF_HELL", 640, 0, flags=ALL_SKILLS | ThingFlags.COOPERATIVE)
+    box = Thing("BOX_OF_BULLETS", 0, 0, flags=ALL_SKILLS | ThingFlags.SINGLE)
+
+    assert make(other, baron, box, EnoughAmmo()).errors()
+    assert not make(other, baron, Thing("BOX_OF_BULLETS", 0, 0), EnoughAmmo()).errors()
+
+
+def test_deathmatch_starts_behind_a_door_need_no_ammo():
+    ways = Opening("start", "hall"), Door("hall", "vault", lock="RED"), WAYS[2]
+    key = Thing("RED_KEYCARD", 640, 100)
+    box = Thing("BOX_OF_BULLETS", 640, -100)
+    baron = Thing("BARON_OF_HELL", 1280, 0)
+    start = Thing("DEATHMATCH_START", 1920, 150)
+
+    assert not make(key, box, baron, start, EnoughAmmo(), ways=ways).errors()
+    assert make(key, baron, start, EnoughAmmo(), ways=ways).errors()
+
+
+def test_maps_only_for_deathmatch_need_ammo():
+    start = Thing("DEATHMATCH_START", -200, 0)
+    baron = Thing("BARON_OF_HELL", 640, 0)
+    box = Thing("BOX_OF_BULLETS", 0, 0)
+    parts = *ROOMS, *WAYS, start, Exit("end"), baron, EnoughAmmo()
+
+    assert Map(parts).errors()
+    assert not Map((*parts, box)).errors()
+
+
+def test_ammo_is_checked_on_the_route_for_that_skill():
+    ways = Opening("start", "hall"), Door("hall", "vault", lock="RED"), WAYS[2]
+    key = Thing("RED_KEYCARD", 0, 0, flags=ThingFlags.EASY)
+    baron = Thing("BARON_OF_HELL", 1280, 0, flags=ThingFlags.HARD)
+
+    assert not make(key, baron, EnoughAmmo(), ways=ways).errors()
+    easy = Thing("BARON_OF_HELL", 1280, 0, flags=ThingFlags.EASY)
+    assert make(key, easy, EnoughAmmo(), ways=ways).errors()
+
+
 @pytest.mark.parametrize(
     "part, message",
     [
