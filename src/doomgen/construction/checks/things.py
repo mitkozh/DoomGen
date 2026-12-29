@@ -91,7 +91,9 @@ class ArrivalCheck(Check):
             if not thing.actor.is_solid or thing.actor.is_monster or thing.is_start:
                 continue
             for landing, space in landings:
-                if shapely.area(shapely.intersection(thing.polygon, space)):
+                if appears(thing.flags, landing.flags) and shapely.area(
+                    shapely.intersection(thing.polygon, space)
+                ):
                     hint = "Players get stuck in it."
                     site.warn(thing.owner, f"stands where {landing.owner} ends", hint)
 
