@@ -109,6 +109,15 @@ def test_a_wad_alias_is_not_an_explicit_in_place_update(recipe: Path) -> None:
     assert alias.is_symlink()
 
 
+def test_an_explicit_output_may_name_the_wad_in_another_case(recipe: Path) -> None:
+    wad = recipe.with_suffix(".wad")
+    MAZE.build().save(wad, nodes=False)
+    output = wad.with_name(wad.name.upper())
+
+    assert main(["generate", str(wad), "-o", str(output), "--seed", "9"]) == 0
+    assert Map.from_wad(output).seed == 9
+
+
 def test_generate_reports_missing_required_nodes(
     recipe: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
