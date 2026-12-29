@@ -60,6 +60,55 @@ def test_a_map_does_not_replace_itself(recipe, capsys):
     assert Map.from_wad(wad).seed == 9
 
 
+@pytest.mark.parametrize("command, suffix", [("generate", ".wad"), ("preview", ".svg")])
+@pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
+def test_outputs_cannot_alias_the_recipe(
+    command: str,
+    suffix: str,
+    alias: str,
+    recipe: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = recipe.read_bytes()
+    output = recipe.with_suffix(suffix)
+    args = [command, str(recipe)]
+    if alias == "same":
+        args += ["-o", str(recipe)]
+    elif alias == "symlink":
+        output.symlink_to(recipe)
+    else:
+        output.hardlink_to(recipe)
+        args += ["-o", str(output)]
+
+    assert main(args) == 1
+    assert "name another file" in capsys.readouterr().err
+    assert recipe.read_bytes() == before
+
+
+def test_default_output_cannot_replace_an_uppercase_wad(recipe: Path) -> None:
+    wad = recipe.with_suffix(".WAD")
+    MAZE.build().save(wad, nodes=False)
+    before = wad.read_bytes()
+    output = wad.with_suffix(".wad")
+    if not output.exists():
+        output.hardlink_to(wad)
+
+    assert main(["generate", str(wad), "--seed", "9"]) == 1
+    assert wad.read_bytes() == before
+
+
+def test_a_wad_alias_is_not_an_explicit_in_place_update(recipe: Path) -> None:
+    wad = recipe.with_suffix(".wad")
+    MAZE.build().save(wad, nodes=False)
+    before = wad.read_bytes()
+    alias = wad.with_name("alias.wad")
+    alias.symlink_to(wad)
+
+    assert main(["generate", str(wad), "-o", str(alias), "--seed", "9"]) == 1
+    assert wad.read_bytes() == before
+    assert alias.is_symlink()
+
+
 def test_generate_reports_missing_required_nodes(
     recipe: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
