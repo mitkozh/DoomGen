@@ -7,6 +7,12 @@ from collections.abc import Iterable
 
 from doomgen.engine.tables import START_ITEMS, SUPPLIES, WEAPONS, Weapon
 
+AMMO = frozenset(weapon.ammo for weapon in WEAPONS.values())
+ARMS = frozenset(WEAPONS).union(
+    name for name, supply in SUPPLIES.items() if supply.kind in AMMO
+)
+"""The class names of all weapons and ammo."""
+
 
 class Arsenal:
     """The weapons and the ammo of a player, at first those of a new game.
