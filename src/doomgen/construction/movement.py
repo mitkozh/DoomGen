@@ -202,6 +202,20 @@ class Movement:
         """What players can count on finding on every skill."""
         return _common([game[-1] for game in self.by_skill.values()])
 
+    def findings_without(self, condition: Condition) -> Findings:
+        """What players find in a game in which nobody meets this condition."""
+        games = [self.findings]
+        if self._alone:
+            games.append(_common([game[-1] for game in self._alone.values()]))
+        return next(
+            (
+                found
+                for found in games
+                if not any(condition.holds(player, found) for player in found.players)
+            ),
+            games[0],
+        )
+
     def player_outcomes(self, start: Tag) -> tuple[Exploration, ...]:
         """The findings on each skill, or none without a player start in an area.
 

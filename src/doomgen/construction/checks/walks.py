@@ -98,8 +98,9 @@ class BlockedCheck(Check):
                 site.warn(part, "different players can do only a part each", hint)
                 continue
             condition = closed[0]
-            if movement.findings.areas.intersection(first.nearby):
-                reason = condition.explain(movement.findings)
+            findings = movement.findings_without(condition)
+            if findings.areas.intersection(first.nearby):
+                reason = condition.explain(findings)
                 site.warn(part, reason.message, reason.hint)
 
 
