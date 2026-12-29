@@ -176,6 +176,11 @@ class Movement:
         """
         return (*self.by_skill.values(), *self._alone.values())
 
+    @cached_property
+    def reached(self) -> frozenset[str]:
+        """The areas that players get to in every game that has to be finished."""
+        return frozenset.intersection(*(game[-1].areas for game in self._progress))
+
     def _play(
         self, starts: Sequence[Sequence[Place]], mode: ThingFlags
     ) -> Mapping[ThingFlags, tuple[Findings, ...]]:

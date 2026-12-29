@@ -59,7 +59,7 @@ class Key(Spread):
         """Areas to hide it in, without the starting area if there are others."""
         movement = site.movement
         names = areas or [area.name for area in site.areas if area.must_reach]
-        choices = [name for name in names if name in movement.findings.areas]
+        choices = [name for name in names if name in movement.reached]
         return [name for name in choices if name not in movement.starts] or choices
 
     def __str__(self) -> str:
