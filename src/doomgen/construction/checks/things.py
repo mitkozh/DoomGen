@@ -11,7 +11,7 @@ from doomgen.construction.finished import FinishedSite
 from doomgen.construction.movement import Movement
 from doomgen.construction.statements import PlacedThing
 from doomgen.engine.limits import PLAYER_RADIUS
-from doomgen.engine.things import ALL_SKILLS, PLAYER_STARTS, ThingType
+from doomgen.engine.things import PLAYER_STARTS, ThingType, appears
 from doomgen.shapes import rect
 
 
@@ -30,7 +30,7 @@ class StartCheck(Check):
             if thing.number not in PLAYER_STARTS:
                 continue
             first = seen.setdefault(thing.number, thing)
-            if first is not thing and _appear_together(first, thing):
+            if first is not thing and appears(first.flags, thing.flags):
                 hint = "Only a lifeless copy of the player appears at the first one."
                 site.warn(thing.owner, f"the player already has {first.owner}", hint)
 
@@ -110,7 +110,7 @@ class OverlapCheck(Check):
             if (
                 number < other
                 and shapely.area(shapely.intersection(first.polygon, second.polygon))
-                and _appear_together(first, second)
+                and appears(first.flags, second.flags)
                 and _share_height(first, second)
             ):
                 site.warn(second.owner, f"overlaps {first.owner}")
@@ -122,8 +122,3 @@ def _share_height(first: PlacedThing, second: PlacedThing) -> bool:
         first.height < second.height + second.actor.height
         and second.height < first.height + first.actor.height
     )
-
-
-def _appear_together(first: PlacedThing, second: PlacedThing) -> bool:
-    """Whether some skill level has both things."""
-    return bool(first.flags & second.flags & ALL_SKILLS)
