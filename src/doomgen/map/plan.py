@@ -75,16 +75,17 @@ class MapPlan:
     def reachable(self, start: str) -> frozenset[str]:
         """The areas that somebody gets to with the keys and switches on the way.
 
-        `start` is a player start or an area. Players start together, but
-        somebody in an area is alone.
+        Returns areas reachable on every skill. Numbered players start together
+        in cooperative mode. A deathmatch start uses deathmatch keys. An area starts
+        one explorer in the map's mode.
         """
         if start in self._site.plan:
-            return self._movement.explore(start).areas
+            return self._movement.explore(start)
         self._walks.locate(start)
-        player = self._movement.find_player(start)
-        if player is None:
+        outcomes = self._movement.player_outcomes(start)
+        if not outcomes:
             raise ValueError(f"{start!r} is not a player start in an area")
-        return player.areas
+        return frozenset.intersection(*(player.areas for player in outcomes))
 
     def path(self, start: Place, end: Place) -> list[XY]:
         """The corners of a short walk, empty without a way.

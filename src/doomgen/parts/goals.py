@@ -22,12 +22,16 @@ class Reaches(Part):
     def check(self, site: FinishedSite, movement: Movement) -> None:
         if not site.has_space(self, self.area):
             return
-        player = movement.find_player(self.start)
-        if player is None:
+        outcomes = movement.player_outcomes(self.start)
+        if not outcomes:
             site.error(self, "nobody starts there")
-        elif self.possible and self.area not in player.areas:
+        elif self.possible and any(
+            self.area not in player.areas for player in outcomes
+        ):
             site.error(self, "the player cannot get there")
-        elif not self.possible and self.area in player.areas:
+        elif not self.possible and any(
+            self.area in player.areas for player in outcomes
+        ):
             site.error(self, "the player can get there")
 
     def __str__(self) -> str:

@@ -26,10 +26,13 @@ from doomgen.construction.starters import Starter, find_starters
 from doomgen.construction.state import SiteState
 from doomgen.construction.statements import AreaMotion, PlacedThing, Walk, Way
 from doomgen.engine.actions import Action, IdKind
+from doomgen.engine.things import PLAYER_STARTS, ThingFlags, ThingType, appears
 from doomgen.problems import Owner
 from doomgen.shapes import XY, Region
 
 Holds = Callable[[Condition], bool]
+Keys = frozenset[tuple[str, Place]]
+SKILLS = (ThingFlags.EASY, ThingFlags.MEDIUM, ThingFlags.HARD)
 
 
 class Floor(NamedTuple):
@@ -109,49 +112,84 @@ class Movement:
         return tuple((area, start) for area, start in found if area is not None)
 
     @cached_property
-    def findings(self) -> Findings:
-        """Where players get to with the keys and switches that they find."""
-        *_, last = self.rounds()
-        return last
+    def mode(self) -> ThingFlags:
+        """The game played by the players who start together."""
+        starts = {thing.number for thing in self._site.things if thing.is_start}
+        if starts.intersection(PLAYER_STARTS[1:]):
+            return ThingFlags.COOPERATIVE
+        if starts == {ThingType.DEATHMATCH_START}:
+            return ThingFlags.DEATHMATCH
+        return ThingFlags.SINGLE
 
-    def find_player(self, start: Tag) -> Exploration | None:
-        """The findings of the player with this start, if it is in an area."""
+    @cached_property
+    def by_skill(self) -> Mapping[ThingFlags, tuple[Findings, ...]]:
+        """Play each distinct set of key placements through independently."""
+        starts = [
+            [self._footing.place_at(area, Point(xy))] for area, xy in self._starts
+        ]
+        return self._play(starts, self.mode)
+
+    def _play(
+        self, starts: Sequence[Sequence[Place]], mode: ThingFlags
+    ) -> Mapping[ThingFlags, tuple[Findings, ...]]:
+        played: dict[Keys, tuple[Findings, ...]] = {}
+        games = {}
+        for skill in SKILLS:
+            keys = frozenset(
+                (name, place)
+                for name, place, flags in self._keys
+                if appears(flags, skill | mode)
+            )
+            if keys not in played:
+                played[keys] = tuple(self._rounds(starts, keys))
+            games[skill] = played[keys]
+        return games
+
+    @cached_property
+    def findings(self) -> Findings:
+        """What players can count on finding on every skill."""
+        return _common([game[-1] for game in self.by_skill.values()])
+
+    def player_outcomes(self, start: Tag) -> tuple[Exploration, ...]:
+        """The findings on each skill, or none without a player start in an area."""
         thing = self._site.find_thing(start)
         if thing is None or not thing.is_start:
-            return None
+            return ()
         spot = thing.x, thing.y
         area = self._area_at(spot)
         if area is None:
-            return None
-        if spot not in self._site.starts:
-            return self._explore_alone([self._footing.place_at(area, Point(spot))])
-        return self.findings.players[self._starts.index((area, spot))]
+            return ()
+        if (
+            thing.number == ThingType.DEATHMATCH_START
+            and self.mode != ThingFlags.DEATHMATCH
+        ):
+            place = self._footing.place_at(area, Point(spot))
+            games = self._play([[place]], ThingFlags.DEATHMATCH)
+            return tuple(game[-1].players[0] for game in games.values())
+        index = self._starts.index((area, spot))
+        return tuple(game[-1].players[index] for game in self.by_skill.values())
 
-    def explore(self, area: str) -> Exploration:
-        """The findings of somebody who is alone, anywhere in an area."""
-        return self._explore_alone(self._footing.places(area))
-
-    def _explore_alone(self, places: Sequence[Place]) -> Exploration:
-        *_, last = self._rounds([places])
-        return last.players[0]
+    def explore(self, area: str) -> frozenset[str]:
+        """Where somebody alone in this area can go on every skill."""
+        games = self._play([self._footing.places(area)], self.mode)
+        return frozenset.intersection(*(game[-1].areas for game in games.values()))
 
     def rounds(self) -> Iterator[Findings]:
-        """The findings over time, each with the keys and switches of the last ones."""
-        return self._rounds(
-            [
-                [self._footing.place_at(area, Point(start))]
-                for area, start in self._starts
-            ]
-        )
+        """Progress shared by every skill, keeping the last round of shorter games."""
+        games = self.by_skill.values()
+        for step in range(max(map(len, games))):
+            yield _common([game[min(step, len(game) - 1)] for game in games])
 
-    def _rounds(self, starts: Sequence[Sequence[Place]]) -> Iterator[Findings]:
+    def _rounds(
+        self, starts: Sequence[Sequence[Place]], keys: Keys
+    ) -> Iterator[Findings]:
         previous = None
         found = Findings(tuple(Exploration() for _ in starts), scripted=self._scripted)
         while found != previous:
             yield found
             previous = found
             players = tuple(
-                self._explore(places, player, found)
+                self._explore(places, player, found, keys)
                 for places, player in zip(starts, found.players, strict=True)
             )
             started = found.started | self._start(players, found)
@@ -226,20 +264,23 @@ class Movement:
         return tuple(self._around[area])
 
     def is_open(self, needs: Iterable[Condition]) -> bool:
-        """Whether some player meets all of these conditions."""
+        """Whether some player meets all of these conditions on every skill."""
         needs = tuple(needs)
-        found = self.findings
-        if not needs:
-            return True
-        return any(
-            all(condition.holds(player, found) for condition in needs)
-            for player in found.players
+        return not needs or all(
+            any(
+                all(condition.holds(player, game[-1]) for condition in needs)
+                for player in game[-1].players
+            )
+            for game in self.by_skill.values()
         )
 
     def gets_to(self, starter: Starter) -> bool:
-        """Whether some player gets to where an action starts."""
+        """Whether some player gets to where an action starts on every skill."""
         places = self._places_near(starter)
-        return any(places & player.places for player in self.findings.players)
+        return all(
+            any(places & player.places for player in game[-1].players)
+            for game in self.by_skill.values()
+        )
 
     @cached_property
     def traps(self) -> frozenset[str]:
@@ -331,12 +372,12 @@ class Movement:
                 yield AreaMotion(owners[area], area, MovesAnywhere(), (Started(tag),))
 
     def _explore(
-        self, starts: Sequence[Place], player: Exploration, found: Findings
+        self, starts: Sequence[Place], player: Exploration, found: Findings, keys: Keys
     ) -> Exploration:
         graph = self._follow(starts, lambda condition: condition.holds(player, found))
         places = frozenset(spot.place for spot in graph)
-        keys = frozenset(name for name, place in self._keys if place in places)
-        return Exploration(frozenset(place.area for place in places), keys, places)
+        taken = frozenset(name for name, place in keys if place in places)
+        return Exploration(frozenset(place.area for place in places), taken, places)
 
     def _follow(self, starts: Iterable[Place], holds: Holds) -> nx.DiGraph:
         """Every spot that can be reached, with the steps between them."""
@@ -386,10 +427,10 @@ class Movement:
         }
 
     @cached_property
-    def _keys(self) -> list[tuple[str, Place]]:
-        """The class name and the place of every key."""
+    def _keys(self) -> list[tuple[str, Place, int]]:
+        """The class name, place and spawn flags of every key."""
         return [
-            (thing.actor.name, self._place_of(thing, area))
+            (thing.actor.name, self._place_of(thing, area), thing.flags)
             for thing in self._site.things
             if thing.actor.item == "Key" and (area := self._area_at((thing.x, thing.y)))
         ]
@@ -399,3 +440,19 @@ class Movement:
 
     def _area_at(self, spot: XY) -> str | None:
         return self._site.plan.layout.area_at(*spot)
+
+
+def _common(games: Sequence[Findings]) -> Findings:
+    """Summarize completed rounds without using their shared keys to open doors."""
+    if all(game is games[0] for game in games):
+        return games[0]
+    players = tuple(
+        Exploration(
+            frozenset.intersection(*(one.areas for one in outcomes)),
+            frozenset.intersection(*(one.keys for one in outcomes)),
+            frozenset.intersection(*(one.places for one in outcomes)),
+        )
+        for outcomes in zip(*(game.players for game in games), strict=True)
+    )
+    started = frozenset.intersection(*(game.started for game in games))
+    return Findings(players, started, games[0].scripted)
