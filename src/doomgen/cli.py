@@ -97,13 +97,14 @@ def _load(options: argparse.Namespace) -> Map:
 def _output(options: argparse.Namespace, ending: str) -> Path:
     """The file to write, by default next to the map.
 
-    Raises `ValueError` if that would replace the map itself.
+    Only an explicit `-o` naming the original WAD can update it in place.
     """
-    if options.output:
-        return Path(options.output)
     source: Path = options.map
-    output = source.with_suffix(ending)
-    if output == source:
+    output: Path = options.output or source.with_suffix(ending)
+    in_place = source.suffix.lower() == ending == ".wad" and output == source
+    if options.output and in_place:
+        return output
+    if output.exists() and output.samefile(source):
         raise ValueError(f"{source} is the map itself; name another file with -o")
     return output
 
