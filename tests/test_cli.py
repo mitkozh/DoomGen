@@ -60,6 +60,19 @@ def test_a_map_does_not_replace_itself(recipe, capsys):
     assert Map.from_wad(wad).seed == 9
 
 
+@pytest.mark.parametrize("suffix", [".wad", ".pk3", ".PK3"])
+def test_only_generate_updates_a_map_in_place(suffix: str, recipe: Path) -> None:
+    path = recipe.with_suffix(suffix)
+    replace(MAZE, engine=Engine.GZDOOM).build().save(path, nodes=False)
+    before = path.read_bytes()
+
+    assert main(["preview", str(path), "-o", str(path)]) == 1
+    assert path.read_bytes() == before
+
+    assert main(["generate", str(path), "-o", str(path), "--seed", "9"]) == 0
+    assert Map.from_wad(path).seed == 9
+
+
 @pytest.mark.parametrize("command, suffix", [("generate", ".wad"), ("preview", ".svg")])
 @pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
 def test_outputs_cannot_alias_the_recipe(
