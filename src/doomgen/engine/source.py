@@ -10,7 +10,8 @@ _TOKEN = re.compile(
     r"""
     (?P<comment> //[^\n]* | /\*.*?\*/ )
     | "(?P<text> (?:\\.|[^"\\])* )"
-    | (?P<word> [^\s{}()=;,"|:+/-][^\s{}()=;,"|:+/]* )
+    | '(?P<character> (?:\\.|[^'\\\n])* )'
+    | (?P<word> [^\s{}()=;,"'|:+/-][^\s{}()=;,"'|:+/]* )
     | (?P<sign> \S )
     """,
     re.VERBOSE | re.DOTALL,
@@ -18,7 +19,10 @@ _TOKEN = re.compile(
 
 
 class Token(NamedTuple):
-    """The smallest unit of code: a `word`, a `sign`, or quoted `text`."""
+    """The smallest unit of code: a `word`, a `sign`, or quoted `text`.
+
+    In single quotes it is a `character`, or a name in ZScript.
+    """
 
     kind: str
     value: str
