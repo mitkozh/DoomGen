@@ -12,6 +12,14 @@ from doomgen.parts.encounters import _choose_ammo
 from doomgen.placement.arsenal import Arsenal
 
 
+def test_zero_pickups_do_not_unlock_a_weapon():
+    arsenal = Arsenal(["Shell"])
+    arsenal.add("Shotgun", 0)
+
+    assert arsenal.damage == Arsenal().damage
+    assert "Shell" not in arsenal.useful_ammo()
+
+
 def test_cells_only_help_when_they_complete_a_shot():
     arsenal = Arsenal(["BFG9000"])
     shot = WEAPONS["BFG9000"].damage
