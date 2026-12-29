@@ -7,7 +7,7 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 ### Added
 
 - Walls follow the exact outlines you give. Voronoi walls are now a style for a map or for single areas.
-- Maps are checked before they are built. DoomGen knows how players move, which doors are locked and what each engine can do.
+- Maps are checked before they are built. DoomGen knows how players move, which doors are locked and what each engine can do. Keys and ammo are checked for each skill and game mode, so a key that is only there on Hard does not count on Easy.
 - New parts such as lifts, ramps, bridges, water, crushers, conveyors, teleporters, switches, patrols and moving walls.
 - Whole layouts such as mazes, a hub with spokes, missions with keys, and arenas that are the same for every team.
 - The common algorithms for generating levels, which can be combined freely. There are ways to find and link rooms, carve caves, make noise, spread things, grow missions, fit tiles and search for the best map. The [README](README.md#algorithms) lists them.
@@ -19,7 +19,7 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 - Rooms of a layout can `climb` from one to the next, with `drops` where players can only jump down. Doors and locks also work before stairs.
 - Paths keep away from ledges that players would get stuck at.
 - Batches of maps that get harder, with a manifest and a config for ViZDoom.
-- `Batch.stream` makes maps in the background while agents train.
+- `Batch.stream` makes maps in the background while agents train. It gives absolute paths and does not replace files with other contents: if a map from an earlier run is in the way, it raises `FileExistsError`. Use a new folder, or delete the old maps, when you change the settings.
 - `repair` changes the parts of a map that do not work.
 - Maps can be saved as JSON, and there is a JSON schema for language models and editors.
 - Maps for GZDoom, Boom and vanilla Doom, not only for ViZDoom.
@@ -31,7 +31,7 @@ This version is a new start. A map is now a list of parts, and `Map` replaces mo
 - `may_overlap` for spawn spots in tight places that are used one at a time.
 - Pictures of maps as SVG, also in notebooks, with a mark for every problem.
 - `read_map` opens maps from any WAD, and `Map.from_wad` those that DoomGen made.
-- The `doomgen` command.
+- The `doomgen` command. It only replaces the map it reads if `generate` gets the same `.wad` or `.pk3` with `-o`.
 - Docs with a picture of every part, layout and algorithm.
 
 ### Changed
