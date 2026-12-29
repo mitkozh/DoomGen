@@ -129,6 +129,53 @@ class Movement:
         ]
         return self._play(starts, self.mode)
 
+    @cached_property
+    def _solo_starts(self) -> tuple[tuple[str, XY], ...]:
+        """Where player one starts without the others of a cooperative game."""
+        if self.mode != ThingFlags.COOPERATIVE:
+            return ()
+        return tuple(
+            (area, (thing.x, thing.y))
+            for thing in self._site.things
+            if thing.number == ThingType.PLAYER1_START
+            and (area := self._area_at((thing.x, thing.y)))
+        )
+
+    @cached_property
+    def _solo(self) -> Mapping[ThingFlags, tuple[Findings, ...]]:
+        if not self._solo_starts:
+            return {}
+        starts = [
+            [self._footing.place_at(area, Point(xy))] for area, xy in self._solo_starts
+        ]
+        return self._play(starts, ThingFlags.SINGLE)
+
+    @cached_property
+    def _alone(self) -> Mapping[ThingFlags, tuple[Findings, ...]]:
+        """Player one alone on each skill, if the keys differ from cooperative mode.
+
+        Otherwise a cooperative map may count on help, such as on plates.
+        """
+        differs = self._differs_alone(flags for _, _, flags in self._keys)
+        return self._solo if differs else {}
+
+    def _differs_alone(self, flags: Iterable[int]) -> bool:
+        """Whether one of these things appears only with or only without others."""
+        return any(
+            appears(one, skill | ThingFlags.SINGLE) != appears(one, skill | self.mode)
+            for one in flags
+            for skill in SKILLS
+        )
+
+    @cached_property
+    def _progress(self) -> tuple[tuple[Findings, ...], ...]:
+        """The games that have to be finished, on each skill.
+
+        Those of the players who start together, and of player one alone where
+        the keys differ. Deathmatch has no way that players have to follow.
+        """
+        return (*self.by_skill.values(), *self._alone.values())
+
     def _play(
         self, starts: Sequence[Sequence[Place]], mode: ThingFlags
     ) -> Mapping[ThingFlags, tuple[Findings, ...]]:
@@ -151,7 +198,10 @@ class Movement:
         return _common([game[-1] for game in self.by_skill.values()])
 
     def player_outcomes(self, start: Tag) -> tuple[Exploration, ...]:
-        """The findings on each skill, or none without a player start in an area."""
+        """The findings on each skill, or none without a player start in an area.
+
+        On cooperative maps with other keys alone, player one also plays alone.
+        """
         thing = self._site.find_thing(start)
         if thing is None or not thing.is_start:
             return ()
@@ -167,7 +217,11 @@ class Movement:
             games = self._play([[place]], ThingFlags.DEATHMATCH)
             return tuple(game[-1].players[0] for game in games.values())
         index = self._starts.index((area, spot))
-        return tuple(game[-1].players[index] for game in self.by_skill.values())
+        outcomes = tuple(game[-1].players[index] for game in self.by_skill.values())
+        if self._alone and (area, spot) in self._solo_starts:
+            index = self._solo_starts.index((area, spot))
+            outcomes += tuple(game[-1].players[index] for game in self._alone.values())
+        return outcomes
 
     def explore(self, area: str) -> frozenset[str]:
         """Where somebody alone in this area can go on every skill."""
@@ -264,22 +318,25 @@ class Movement:
         return tuple(self._around[area])
 
     def is_open(self, needs: Iterable[Condition]) -> bool:
-        """Whether some player meets all of these conditions on every skill."""
+        """Whether some player meets all of these conditions in every game.
+
+        That is on each skill, and also alone on cooperative maps with other keys.
+        """
         needs = tuple(needs)
         return not needs or all(
             any(
                 all(condition.holds(player, game[-1]) for condition in needs)
                 for player in game[-1].players
             )
-            for game in self.by_skill.values()
+            for game in self._progress
         )
 
     def gets_to(self, starter: Starter) -> bool:
-        """Whether some player gets to where an action starts on every skill."""
+        """Whether some player gets to where an action starts in every game."""
         places = self._places_near(starter)
         return all(
             any(places & player.places for player in game[-1].players)
-            for game in self.by_skill.values()
+            for game in self._progress
         )
 
     @cached_property

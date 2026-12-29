@@ -76,8 +76,9 @@ class MapPlan:
         """The areas that somebody gets to with the keys and switches on the way.
 
         Returns areas reachable on every skill. Numbered players start together
-        in cooperative mode. A deathmatch start uses deathmatch keys. An area starts
-        one explorer in the map's mode.
+        in cooperative mode. Where keys differ in single-player mode, player one
+        also has to get there alone. A deathmatch start uses deathmatch keys. An
+        area starts one explorer in the map's mode.
         """
         if start in self._site.plan:
             return self._movement.explore(start)
