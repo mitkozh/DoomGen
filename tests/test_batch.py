@@ -132,9 +132,10 @@ class TestStreams:
         other.write_bytes(b"mine")
         batch = replace(BATCH, count=2, nodes=False, config={})
 
-        with pytest.raises(FileExistsError):
+        with pytest.raises(FileExistsError) as caught:
             list(batch.stream(tmp_path, workers=1))
 
+        assert str(caught.value).endswith(f"File exists: {str(other)!r}")
         assert [*tmp_path.iterdir()] == [other]
         assert other.read_bytes() == b"mine"
 
@@ -204,9 +205,10 @@ class TestStreams:
         other.write_bytes(b"mine")
         batch = replace(BATCH, count=1, nodes=False, config={})
 
-        with pytest.raises(FileExistsError):
+        with pytest.raises(FileExistsError) as caught:
             list(batch.stream(tmp_path, workers=1))
 
+        assert str(caught.value).endswith(f"File exists: {str(other)!r}")
         assert [*tmp_path.iterdir()] == [other]
         assert other.read_bytes() == b"mine"
 
