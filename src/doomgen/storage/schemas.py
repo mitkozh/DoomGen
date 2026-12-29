@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-import json
-import re
-from collections.abc import Collection, Iterator
+from collections.abc import Callable, Collection, Iterator
 from itertools import chain
 
-from doomgen.storage.kinds import Json, Kind, refer
+from doomgen.storage.kinds import Json, Kind
 from doomgen.storage.reading import Instance, Record
 from doomgen.storage.saving import FORMAT_VERSION
 from doomgen.storage.storable import Storable, field_kinds
-
-_LINK = re.compile(r'"#/\$defs/(\w+)"')
 
 
 def json_schema(cls: type[Storable], without: Collection[type[Storable]] = ()) -> Json:
@@ -26,15 +22,8 @@ def json_schema(cls: type[Storable], without: Collection[type[Storable]] = ()) -
     definitions = _definitions(cls)
     if without:
         records = {kind.title for kind in _kinds_in(cls) if isinstance(kind, Record)}
-        unused = {
-            kind.title
-            for kind in _kinds_in(cls)
-            if isinstance(kind, Instance) and {*kind.base.choices()} <= {*without}
-        }
-        removed = records | unused | {found.__name__ for found in without}
-        links = [refer(name) for name in removed]
-        content = _without(content, links)
-        definitions = _reduce(content, definitions, links)
+        removed = records | {found.__name__ for found in without}
+        definitions = _reduce(content, definitions, removed)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         **content,
@@ -42,27 +31,48 @@ def json_schema(cls: type[Storable], without: Collection[type[Storable]] = ()) -
     }
 
 
-def _reduce(content: Json, definitions: Json, links: Collection[Json]) -> Json:
-    """The definitions that some content needs, without these links."""
+def _reduce(content: Json, definitions: Json, removed: set[str]) -> Json:
+    """Filter the schema in place and keep only the definitions it reaches."""
     kept: Json = {}
-    waiting = [content]
-    while waiting:
-        for name in _LINK.findall(json.dumps(waiting.pop())):
-            if name not in kept:
-                kept[name] = _without(definitions[name], links)
-                waiting.append(kept[name])
+
+    def keep(schema: Json) -> bool:
+        if "$ref" not in schema:
+            return _filter(schema, keep)
+        name = schema["$ref"].removeprefix("#/$defs/")
+        if name in removed:
+            return False
+        if name not in kept:
+            kept[name] = definitions[name]
+            if not keep(kept[name]):
+                del kept[name]
+                removed.add(name)
+                return False
+        return True
+
+    keep(content)
     return kept
 
 
-def _without(schema: Json, links: Collection[Json]) -> Json:
-    """The schema without all choices and settings that point to one of the links."""
+def _filter(schema: Json, keep: Callable[[Json], bool]) -> bool:
+    """Remove unavailable settings and choices, allowing empty containers."""
     if "anyOf" in schema:
-        choices = [choice for choice in schema["anyOf"] if choice not in links]
-        return {**schema, "anyOf": choices}
-    settings = schema.get("properties", {}).items()
-    links = [*links, *({"anyOf": [link, {"type": "null"}]} for link in links)]
-    kept = {name: kind for name, kind in settings if kind not in links}
-    return {**schema, "properties": kept} if settings else schema
+        schema["anyOf"] = [choice for choice in schema["anyOf"] if keep(choice)]
+        return bool(schema["anyOf"])
+    if "properties" in schema:
+        required = schema.get("required", [])
+        kept = {
+            name: kind
+            for name, kind in schema["properties"].items()
+            if keep(kind)
+            and (name in required or kind.get("anyOf") != [{"type": "null"}])
+        }
+        schema["properties"] = kept
+        schema["required"] = [name for name in required if name in kept]
+    for key in ("items", "propertyNames", "additionalProperties"):
+        child = schema.get(key)
+        if isinstance(child, dict) and not keep(child):
+            schema[key] = False
+    return True
 
 
 def _definitions(cls: type[Storable]) -> dict[str, Json]:
