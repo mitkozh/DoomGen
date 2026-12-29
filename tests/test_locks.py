@@ -19,14 +19,17 @@ from doomgen import (
     Opening,
     Openings,
     Part,
+    Reaches,
     Style,
     Switch,
     Thing,
+    ThingFlags,
     Trigger,
 )
 from doomgen.engine import LINE_TYPES, TEXTURES
 from doomgen.engine.actions import BY_HAND
 from doomgen.engine.locks import lock_number, opens
+from doomgen.engine.things import ALL_SKILLS
 from doomgen.wad.formats import DOOM
 from doomgen.wad.mapdata import Linedef
 
@@ -135,6 +138,44 @@ class TestDoors:
 
 
 class TestSolvability:
+    @pytest.mark.parametrize(
+        "flags", [ThingFlags.EASY, ThingFlags.HARD | ThingFlags.COOPERATIVE]
+    )
+    def test_the_key_has_to_spawn_on_every_skill(self, flags):
+        key = Thing("RED_KEYCARD", 32, 0, flags=flags)
+        level = make(*doors("RED", None, None), key, Reaches("PLAYER1_START", "b"))
+
+        assert [problem.message for problem in level.errors()] == [
+            "the player cannot get there"
+        ]
+        assert any("key cannot be reached" in str(p) for p in level.problems())
+        assert "b" not in level.plan().reachable("a")
+        description = level.plan().describe(details=False)
+        assert not description["areas"]["b"]["is_reachable"]
+        assert all("b" not in step["areas"] for step in description["progress"])
+
+    def test_different_keys_can_open_the_door_on_different_skills(self):
+        easy = Thing("RED_KEYCARD", 32, 0, flags=ThingFlags.EASY)
+        other = Thing("RED_SKULL_KEY", 64, 0, flags=ThingFlags.MEDIUM | ThingFlags.HARD)
+        level = make(*doors("RED", None, None), easy, other)
+
+        assert not level.problems()
+        assert "d" in level.plan().reachable("PLAYER1_START")
+
+    def test_a_forbidden_path_must_be_closed_on_every_skill(self):
+        key = Thing("RED_KEYCARD", 32, 0, flags=ThingFlags.EASY)
+        goal = Reaches("PLAYER1_START", "b", possible=False)
+
+        assert make(*doors("RED", None, None), key, goal).errors()
+
+    def test_keys_for_another_game_mode_do_not_open_a_door(self):
+        key = Thing("RED_KEYCARD", 32, 0, flags=ALL_SKILLS | ThingFlags.COOPERATIVE)
+        parts = *doors("RED", None, None), key
+
+        assert "b" not in make(*parts).plan().reachable("PLAYER1_START")
+        coop = make(*parts, Thing("PLAYER2_START", -64, 0))
+        assert "b" in coop.plan().reachable("PLAYER2_START")
+
     def test_a_missing_key_is_reported_once(self):
         assert problems(*doors("RED", "BLUE", None)) == [
             "Door a-b: the key cannot be reached. "
