@@ -130,6 +130,14 @@ class Movement:
         return self._play(starts, self.mode)
 
     @cached_property
+    def modes(self) -> tuple[ThingFlags, ...]:
+        """The game of the players who start together, and that of player one alone.
+
+        Deathmatch only counts on maps without other starts, as in `mode`.
+        """
+        return (self.mode, ThingFlags.SINGLE) if self._solo_starts else (self.mode,)
+
+    @cached_property
     def _solo_starts(self) -> tuple[tuple[str, XY], ...]:
         """Where player one starts without the others of a cooperative game."""
         if self.mode != ThingFlags.COOPERATIVE:
@@ -149,6 +157,19 @@ class Movement:
             [self._footing.place_at(area, Point(xy))] for area, xy in self._solo_starts
         ]
         return self._play(starts, ThingFlags.SINGLE)
+
+    def games(
+        self, flags: Iterable[int]
+    ) -> Iterator[tuple[ThingFlags, tuple[Findings, ...]]]:
+        """Progress on each skill, also for player one alone if that game differs.
+
+        It does if keys, or the things with these spawn flags, are not the same.
+        """
+        for skill, rounds in self.by_skill.items():
+            yield skill | self.mode, rounds
+        alone = self._solo if self._differs_alone(flags) else self._alone
+        for skill, rounds in alone.items():
+            yield skill | ThingFlags.SINGLE, rounds
 
     @cached_property
     def _alone(self) -> Mapping[ThingFlags, tuple[Findings, ...]]:

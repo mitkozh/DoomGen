@@ -23,7 +23,7 @@ from doomgen.engine.tables import SUPPLIES, WEAPONS
 from doomgen.engine.things import ALL_SKILLS, ThingFlags, appears
 from doomgen.parts.base import Part, Turn
 from doomgen.parts.things import ScatteredThings
-from doomgen.placement.arsenal import Arsenal
+from doomgen.placement.arsenal import ARMS, Arsenal
 from doomgen.placement.route import Route
 from doomgen.problems import UnknownName
 from doomgen.storage import InvalidValue
@@ -36,8 +36,10 @@ class EnoughAmmo(Part):
     """States that players find enough ammo for all monsters.
 
     This also has to be true before each locked door and on every skill. Players
-    who start together share their ammo. Deathmatch only counts on maps without
-    other starts. Things that scripts create do not count.
+    who start together share their ammo. Player one also needs enough alone if
+    keys, weapons, ammo or monsters differ between single-player and cooperative
+    games. Deathmatch only counts on maps without other starts. Things that
+    scripts create do not count.
     """
 
     factor: Factor = 1
@@ -152,7 +154,7 @@ class Encounters(Part):
         """
         rooms = route.rooms
         things = _find_things(site)
-        games = [skill | site.movement.mode for skill in SKILLS]
+        games = [skill | mode for mode in site.movement.modes for skill in SKILLS]
         health = {
             room: max(
                 _health(thing for thing in things[room] if appears(thing.flags, game))
@@ -234,8 +236,13 @@ def _check_ammo(
     part: Part, factor: float, site: FinishedSite, movement: Movement
 ) -> None:
     """Report if players cannot shoot all monsters that they meet up to a door."""
-    for skill, rounds in movement.by_skill.items():
-        things = _find_things(site, skill | movement.mode)
+    fight = [
+        thing.flags
+        for thing in site.things
+        if thing.actor.name in ARMS or _health([thing])
+    ]
+    for game, rounds in movement.games(fight):
+        things = _find_things(site, game)
         for findings in rounds:
             met = [thing for area in findings.areas for thing in things[area]]
             damage = Arsenal(thing.actor.name for thing in met).damage
