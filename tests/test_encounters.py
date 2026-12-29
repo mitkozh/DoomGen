@@ -188,6 +188,43 @@ def test_cooperative_games_need_their_own_ammo():
     assert not make(other, baron, Thing("BOX_OF_BULLETS", 0, 0), EnoughAmmo()).errors()
 
 
+def test_player_one_needs_ammo_if_it_is_only_in_cooperative_games():
+    other = Thing("PLAYER2_START", -100, 0)
+    baron = Thing("BARON_OF_HELL", 640, 0)
+    box = Thing("BOX_OF_BULLETS", 0, 0, flags=ALL_SKILLS | ThingFlags.COOPERATIVE)
+
+    [problem] = make(other, baron, box, EnoughAmmo()).errors()
+    assert "ammo for only 500 of 1000 damage" in problem.message
+
+
+@pytest.mark.parametrize(
+    "kind, flags, alone",
+    [
+        ("CLIP", 0, False),
+        ("STIMPACK", ThingFlags.SINGLE, False),
+        ("GREEN_ARMOR", ThingFlags.SINGLE, False),
+        ("CYBERDEMON", ThingFlags.SINGLE | ThingFlags.FRIENDLY, False),
+        ("CLIP", ThingFlags.DEATHMATCH, False),
+        ("CLIP", ThingFlags.SINGLE | ThingFlags.COOPERATIVE, False),
+        ("BLUE_KEYCARD", ThingFlags.SINGLE, True),
+        ("CHAINGUN", ThingFlags.SINGLE, True),
+        ("CLIP", ThingFlags.COOPERATIVE, True),
+        ("ZOMBIEMAN", ThingFlags.SINGLE, True),
+    ],
+)
+def test_player_two_can_bring_the_ammo_unless_the_modes_differ(kind, flags, alone):
+    ways = Opening("start", "hall"), Door("hall", "vault", lock="RED"), WAYS[2]
+    baron = Thing("BARON_OF_HELL", 640, 0)
+    other = Thing("PLAYER2_START", 1280, 0)
+    box = Thing("BOX_OF_BULLETS", 1280, 100)
+    key = Thing("RED_KEYCARD", 1280, -100)
+    extra = Thing(kind, 0, 100, flags=ALL_SKILLS | flags)
+
+    found = make(baron, other, box, key, extra, EnoughAmmo(), ways=ways).errors()
+
+    assert any(problem.part == "EnoughAmmo" for problem in found) == alone
+
+
 def test_deathmatch_starts_behind_a_door_need_no_ammo():
     ways = Opening("start", "hall"), Door("hall", "vault", lock="RED"), WAYS[2]
     key = Thing("RED_KEYCARD", 640, 100)
