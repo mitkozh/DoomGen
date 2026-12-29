@@ -205,7 +205,54 @@ game.set_window_visible(False)
 game.init()
 ```
 
-`batch.stream("mazes")` makes the next maps in the background while an agent plays. [`examples/endless_maps.py`](https://github.com/mitkozh/DoomGen/blob/main/examples/endless_maps.py) shows a training loop with a new map in every episode.
+An agent can also get the maps one by one while other processes make the next ones in the background. The workers are processes, so they need the functions at the top level of a module, and the script has to start the stream under `if __name__ == "__main__":`. This is a whole script:
+
+```python
+import vizdoom
+
+from doomgen import Batch, Exit, Map, Maze, ScatteredThings
+
+
+def make_maze(seed, size):
+    maze = Maze(size, size)
+    return Map(
+        (
+            maze,
+            ScatteredThings("PLAYER1_START", maze.room(0, 0)),
+            ScatteredThings("IMP", maze.rooms, size, far_from=maze.room(0, 0), distance=256),
+            Exit(maze.room(-1, -1)),
+        ),
+        seed=seed,
+    )
+
+
+def get_harder(rng, number):
+    return {"size": 3 + number // 4}
+
+
+if __name__ == "__main__":
+    batch = Batch(make_maze, get_harder, count=8, config={"map_exit_reward": 1})
+    for path, parameters in batch.stream("training", workers=2):
+        game = vizdoom.DoomGame()
+        game.load_config(str(path.with_suffix(".cfg")))
+        game.set_window_visible(False)
+        game.init()
+        print(f"{path.name}: a maze of {parameters['size']} by {parameters['size']}")
+        game.close()
+```
+
+```text
+0.wad: a maze of 3 by 3
+1.wad: a maze of 3 by 3
+2.wad: a maze of 3 by 3
+3.wad: a maze of 3 by 3
+4.wad: a maze of 4 by 4
+5.wad: a maze of 4 by 4
+6.wad: a maze of 4 by 4
+7.wad: a maze of 4 by 4
+```
+
+An agent would play an episode where this script prints. Each map is deleted when the loop asks for the next one, unless you pass `keep=True`. If you stop the script early, the last map stays, and you can run it again in the same folder. Streaming never replaces or deletes files that were already there: it stops with a `FileExistsError` if one has the name of a map or config but other contents. Give each batch a folder of its own. [`examples/endless_maps.py`](https://github.com/mitkozh/DoomGen/blob/main/examples/endless_maps.py) shows a training loop with a new map in every episode.
 
 From a checkout, `uv` can install ViZDoom and run the example in one command:
 
