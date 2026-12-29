@@ -36,6 +36,12 @@ Everything you need to build a map is included. Only maps with scripts need one 
 python -m doomgen.tools install acc
 ```
 
+To run the [training examples](#training-agents), install ViZDoom separately:
+
+```bash
+pip install "vizdoom>=1.3.0"
+```
+
 ## Quick start
 
 A map is a list of parts.
@@ -188,7 +194,7 @@ batch = Batch(make_maze, get_harder, count=8, config={"map_exit_reward": 1})
 batch.save("mazes")
 ```
 
-Every map gets a config that ViZDoom can load, and `manifest.json` says how each of them was made.
+Every map gets a config, and `manifest.json` says how each map was made. With [ViZDoom installed](#install), you can load the first map:
 
 ```python
 import vizdoom
@@ -200,6 +206,12 @@ game.init()
 ```
 
 `batch.stream("mazes")` makes the next maps in the background while an agent plays. [`examples/endless_maps.py`](https://github.com/mitkozh/DoomGen/blob/main/examples/endless_maps.py) shows a training loop with a new map in every episode.
+
+From a checkout, `uv` can install ViZDoom and run the example in one command:
+
+```bash
+uv run --group engine python examples/endless_maps.py --episodes 20 --workers 2
+```
 
 ## Language models
 
