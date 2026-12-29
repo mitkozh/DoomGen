@@ -13,7 +13,7 @@ from doomgen.algorithms.randomness import stable_rng
 from doomgen.algorithms.sampling import DartThrowing, Sampling
 from doomgen.construction.areas import Name, Names, ThingKind, names_in
 from doomgen.construction.finished import FinishedSite
-from doomgen.construction.movement import Movement
+from doomgen.construction.movement import SKILLS, Movement
 from doomgen.construction.site import Site
 from doomgen.construction.state import SiteState
 from doomgen.construction.statements import PlacedThing
@@ -152,7 +152,14 @@ class Encounters(Part):
         """
         rooms = route.rooms
         things = _find_things(site)
-        health = {room: _health(things[room]) for room in rooms}
+        games = [skill | site.movement.mode for skill in SKILLS]
+        health = {
+            room: max(
+                _health(thing for thing in things[room] if appears(thing.flags, game))
+                for game in games
+            )
+            for room in rooms
+        }
         arsenal = Arsenal()
         weapons = [*self.weapons]
         needed = healing = 0.0
@@ -160,7 +167,8 @@ class Encounters(Part):
             before = route.before(room)
             for seen in (rooms[max(number - 1, 0)], before):
                 for thing in things.pop(seen, ()):
-                    arsenal.add(thing.actor.name)
+                    if all(appears(thing.flags, game) for game in games):
+                        arsenal.add(thing.actor.name)
             wanted = math.ceil((number + 1) * len(self.weapons) / len(rooms))
             while len(self.weapons) - len(weapons) < wanted:
                 self._supply(site, before, weapons.pop(0), 1, arsenal, rng)
