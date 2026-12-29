@@ -177,7 +177,6 @@ jobs:
       - name: Build platform wheels
         run: |
           uv run python scripts/build_platform_wheels.py \
-            --target win32 \
             --target win_amd64 \
             --target win_arm64 \
             --target manylinux_2_28_x86_64 \

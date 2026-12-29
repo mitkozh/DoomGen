@@ -22,14 +22,16 @@ BIN = SRC / "bin"
 DIST = ROOT / "dist"
 
 TARGETS = {
-    "win32": "zdbsp-windows.exe",
     "win_amd64": "zdbsp-windows.exe",
     "win_arm64": "zdbsp-windows.exe",
     "manylinux_2_28_x86_64": "zdbsp-linux",
     "manylinux_2_28_aarch64": "zdbsp-linux-arm64",
     "macosx_11_0_universal2": "zdbsp-macos",
 }
-"""ZDBSP binary for each platform tag."""
+"""ZDBSP binary for each platform tag.
+
+There is no `win32` wheel, because SciPy has no wheels for 32-bit Windows.
+"""
 ZDBSP_DOCS = ("zdbsp.html", "zdbsp-1.19-src.zip", "build.py")
 
 _MACHO_CPUS = {
