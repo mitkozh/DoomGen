@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import json
+import os
 import pickle
 import random
+import shutil
 from collections import deque
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Iterator, Mapping
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import suppress
+from contextlib import ExitStack, closing, suppress
 from dataclasses import dataclass
 from itertools import islice, repeat
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, NamedTuple, TypeAlias
 
 from doomgen.map.map import Map
@@ -105,15 +108,34 @@ class Batch:
 
     def stream(
         self, folder: str | Path, workers: int = 2, start: int = 0, keep: bool = False
-    ) -> Iterator[SavedMap]:
+    ) -> Generator[SavedMap, None, None]:
         """Maps for agents that learn while others are made in the background.
 
         They come in their order, from the number `start` on, so that a training run
         can go on where it stopped. Each file is deleted when you ask for the next
         map, unless you `keep` them. If you stop early, only the last one stays.
+
+        Raises `FileExistsError` if a file already has the name of a map or config.
         """
         self._check_functions()
-        folder = Path(folder)
+        folder = Path(folder).absolute()
+        folder.mkdir(parents=True, exist_ok=True)
+        with (
+            TemporaryDirectory(prefix="doomgen-") as staging,
+            closing(self._prefetch(Path(staging), workers, start)) as prefetched,
+        ):
+            for saved in prefetched:
+                files = [saved.path]
+                if self.config is not None:
+                    files.append(saved.path.with_suffix(".cfg"))
+                cleanup = _publish(folder, files)
+                yield SavedMap(folder / saved.path.name, saved.parameters)
+                if not keep:
+                    cleanup.close()
+
+    def _prefetch(
+        self, folder: Path, workers: int, start: int
+    ) -> Generator[SavedMap, None, None]:
         numbers = iter(range(start, self.count))
         with ProcessPoolExecutor(workers) as pool:
             coming = deque(
@@ -126,13 +148,8 @@ class Batch:
                     for number in islice(numbers, 1):
                         coming.append(pool.submit(self._write, folder, number))
                     yield saved
-                    if not keep:
-                        _delete(saved.path)
             finally:
                 pool.shutdown(cancel_futures=True)
-                for early in coming:
-                    if not (keep or early.cancelled() or early.exception()):
-                        _delete(early.result().path)
 
     def _save(self, folder: Path, number: int) -> dict[str, Any]:
         """Write one map; returns its entry in the manifest."""
@@ -166,8 +183,42 @@ class Batch:
             ) from error
 
 
-def _delete(path: Path) -> None:
-    """Remove a map and its config, unless a game still has them open."""
-    for file in (path, path.with_suffix(".cfg")):
-        with suppress(PermissionError):
-            file.unlink(missing_ok=True)
+def _publish(folder: Path, files: list[Path]) -> ExitStack:
+    """Move finished files without replacing others, rolling back on collision."""
+    with ExitStack() as cleanup:
+        for staged in files:
+            path = folder / staged.name
+            _place(staged, path)
+            cleanup.callback(_delete, path, path.lstat())
+            staged.unlink()
+        return cleanup.pop_all()
+
+
+def _place(staged: Path, path: Path) -> None:
+    """Link a file, or copy it on drives without links or to another drive."""
+    try:
+        path.hardlink_to(staged)
+        return
+    except FileExistsError:
+        raise
+    except OSError:
+        pass
+    target = path.open("xb")
+    try:
+        with target, staged.open("rb") as source:
+            shutil.copyfileobj(source, target)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def _delete(path: Path, original: os.stat_result) -> None:
+    """Leave files that were replaced, edited or are still open in a game."""
+    with suppress(FileNotFoundError, PermissionError):
+        current = path.lstat()
+        if (
+            os.path.samestat(current, original)
+            and current.st_size == original.st_size
+            and current.st_mtime_ns == original.st_mtime_ns
+        ):
+            path.unlink()
